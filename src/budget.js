@@ -25,7 +25,8 @@
   ];
   const skiOptions = {
     tremblant:{id:'tremblant-tour',name:'Tremblant · excursión y esquí',category:'Experiencias',day:23},
-    stoneham:{id:'stoneham-tour',name:'Stoneham · clase, equipo y traslado',category:'Experiencias',day:15}
+    stoneham:{id:'stoneham-tour',name:'Stoneham · clase, equipo y traslado',category:'Experiencias',day:15},
+    'stoneham-16':{id:'stoneham-16-tour',name:'Stoneham el martes · clase y coche desde HI',category:'Experiencias',day:16}
   };
   function routeItems(items, skiDestination='tremblant') {
     const ski = skiOptions[skiDestination];
@@ -33,7 +34,7 @@
     const fixed = [...requiredRoute, ski];
     const fixedIds = [...requiredRoute, ...Object.values(skiOptions)].map(spec => spec.id);
     const required = fixed.map(spec => ({...items.find(i => i.id === spec.id), ...spec, selected:true, people:2}));
-    const optional = items.filter(i => !fixedIds.includes(i.id) && !(skiDestination==='stoneham' && i.id==='montmorency'));
+    const optional = items.filter(i => !fixedIds.includes(i.id) && !(ski.day===15 && i.id==='montmorency'));
     return [...optional, ...required];
   }
   function itemAllocation(item, day, quebecHotelSplit = null) {

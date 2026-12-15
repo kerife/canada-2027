@@ -87,7 +87,7 @@
   });
   const family=reviewGrid.children[1];
   reviewGrid.after(family);
-  const calendar=[...review.querySelectorAll('details')].find(d=>d.querySelector('summary')?.textContent==='Calendario de compra y ventanas de entradas');
+  const calendar=review.querySelector('#calendario-reservas');
   calendar.classList.add('review-decision');reviewGrid.append(calendar);
   document.querySelectorAll('.table-scroll').forEach(n=>{n.tabIndex=0;n.setAttribute('role','region');n.setAttribute('aria-label','Tabla de '+(n.closest('details')?.querySelector('summary')?.textContent||'planificación'));});
   document.querySelectorAll('.hotel-card').forEach(card=>{
@@ -114,7 +114,7 @@
   });
   let previous='';
   budget.querySelectorAll('.budget-options tbody tr').forEach(row=>{
-    if(row.dataset.category!==previous){
+    if(row.dataset.category!==previous && !row.closest('#funciones-con-boleto')){
       const group=ui('tr','budget-group');const cell=ui('td','',row.dataset.category);cell.colSpan=3;group.append(cell);row.before(group);previous=row.dataset.category;
     }
     const note=row.querySelector('.option-note');const source=row.querySelector('a.source');

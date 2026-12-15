@@ -132,7 +132,32 @@ for(const [engine,type] of engines){
    await page.waitForFunction(()=>document.getElementById('billetes-interurbanos').open);
    assert.ok(await transferHeading.evaluate(el=>el===document.activeElement && el.getBoundingClientRect().top >= document.querySelector('.topbar').getBoundingClientRect().bottom));
    assert.ok(await page.locator('#calcular-interurbanos-autocares').isVisible());
-   results.push({engine,width,height,readingDayPreserved:true,anniversaryReturnVisible:true,hotelAndBudgetLinksPreserved:true});
+   await page.locator('.reservation-calendar-link').click();
+   const calendar=page.locator('#calendario-reservas');
+   await page.waitForFunction(()=>{
+     const details=document.getElementById('calendario-reservas');
+     return details.open && document.activeElement===details.querySelector(':scope > summary');
+   });
+   const westBlock=calendar.getByRole('link',{name:'Ver horarios de West Block del 18'});
+   const ticketUrl=new URL(await westBlock.getAttribute('href'));
+   assert.equal(ticketUrl.hostname,'rts.parl.ca');
+   assert.equal(ticketUrl.searchParams.get('currentDate'),'2027-02-18');
+   assert.equal(ticketUrl.searchParams.get('Facility'),'28');
+   assert.equal(ticketUrl.searchParams.get('Language'),'');
+   const dayTicket=page.locator('#day-18 a[aria-label^="Ver horarios de West Block del 18"]');
+   assert.equal(await dayTicket.getAttribute('href'),ticketUrl.href);
+   await page.goto(base+'/index.html#desde-stoneham-al-partido');
+   const hockeyLink=page.locator('#desde-stoneham-al-partido');
+   await page.waitForFunction(()=>document.activeElement.id==='desde-stoneham-al-partido');
+   await hockeyLink.press('Enter');
+   await page.waitForFunction(()=>document.activeElement.id==='tab-16');
+   await page.goBack();
+   await page.waitForFunction(()=>document.activeElement.id==='desde-stoneham-al-partido');
+   assert.ok(await hockeyLink.evaluate(el=>{
+     const rect=el.getBoundingClientRect();
+     return el.checkVisibility() && rect.top>=document.querySelector('.topbar').getBoundingClientRect().bottom && rect.bottom<=innerHeight;
+   }), engine+' '+width+' vuelve desde el hockey al enlace de la excursión');
+   results.push({engine,width,height,readingDayPreserved:true,anniversaryReturnVisible:true,hotelAndBudgetLinksPreserved:true,excursionReturnVisible:true});
    await page.close();
   }
  }finally{await browser.close();}

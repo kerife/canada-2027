@@ -90,6 +90,7 @@ body input[type=checkbox] { min-height:var(--tap);height:var(--tap);width:var(--
 #inicio .hero-photo .photo-credit>a { color:var(--paper)!important; }
 @media screen {
   html { scroll-padding-top:0; }
+  html:has(:focus-visible) { scroll-padding-top:calc(var(--header-height,72px) + 8px); }
   #inicio section { scroll-margin-top:calc(var(--header-height,72px) + 12px); }
   #inicio :is(#recorrido,#hoteles,#presupuesto) { padding-block:var(--section-space); }
   #inicio :is(#recorrido,#hoteles,#presupuesto) h2 { font-size:var(--text-operational-title);line-height:1.1; }
@@ -215,7 +216,7 @@ body input[type=checkbox] { min-height:var(--tap);height:var(--tap);width:var(--
 #inicio .anniversary .photo-credit>a { color:#fff7ec!important; }
 @media screen {
   #inicio .budget-head { margin-bottom:var(--space-6); }
-  #inicio .budget-layout { display:grid;grid-template-columns:minmax(0,1fr) 340px;align-items:start;gap:var(--space-6); }
+  #inicio .budget-layout { display:grid;grid-template-columns:minmax(0,1fr) clamp(340px,21em,50%);align-items:start;gap:var(--space-6); }
   #inicio .budget-layout>.summary-card { grid-column:2;grid-row:1;top:calc(var(--header-height,72px) + 16px);margin:0; }
   #inicio .budget-layout>div { grid-column:1;grid-row:1;min-width:0; }
   #inicio .budget-explanation-details { margin-bottom:var(--space-6); }
@@ -230,6 +231,9 @@ body input[type=checkbox] { min-height:var(--tap);height:var(--tap);width:var(--
   #inicio .hotel-card { display:grid;grid-template-columns:240px minmax(0,1fr);align-items:start; }
   #inicio .hotel-card>.note-visual { width:240px;aspect-ratio:3/2; }
   #inicio .hotel-body { padding:var(--space-4); }
+}
+@media screen and (min-width:1024px) {
+  #inicio .budget-config { grid-template-columns:repeat(auto-fit,minmax(min(100%,19em),1fr)); }
 }
 @media screen and (max-width:1023px) {
   #inicio #presupuesto { padding-bottom:calc(var(--section-space) + var(--budget-bar-space,0px)); }
@@ -302,6 +306,10 @@ body input[type=checkbox] { min-height:var(--tap);height:var(--tap);width:var(--
   #inicio .pending-price { font-size:20px; }
   #inicio .summary-card { max-height:none; }
   #inicio .summary-amount { font-size:28px; }
+  #inicio .summary-amount .visually-hidden {
+    position:static; width:auto; height:auto; margin:0; overflow:visible; clip:auto;
+    font:500 11pt var(--sans);
+  }
   #inicio .font-licenses { font-size:11px;max-height:none;overflow:visible; }
   #inicio .activity-meta dt,#inicio .activity-meta dd,#inicio .eyebrow,#inicio .period { font-size:11px; }
   #inicio .hero-copy>p:not(.hero-brand):not(.eyebrow) { font-size:11px; }
@@ -359,6 +367,7 @@ body input[type=checkbox] { min-height:var(--tap);height:var(--tap);width:var(--
   }
   #inicio .hero-copy>p:not(.journey-dates) { color:var(--ink);max-width:38ch;line-height:1.6; }
   #inicio .hero-links { display:flex;gap:8px 24px;align-items:center;flex-wrap:wrap;margin-top:24px; }
+  #inicio .reservation-calendar-link { display:inline-flex;align-items:center;min-height:44px;font-weight:600; }
   #inicio .hero-links .button { margin:0;border:0;border-radius:3px; }
   #inicio .hero-links>a { display:inline-flex;align-items:center;min-height:44px;color:var(--ink);font-weight:600; }
   #inicio .hero-photo { position:relative;inset:auto;height:auto;min-height:380px;z-index:auto; }
@@ -509,7 +518,7 @@ body input[type=checkbox] { min-height:var(--tap);height:var(--tap);width:var(--
 
 .hotel-city-links { display:flex; flex-wrap:wrap; gap:0 1.4rem; margin:0 0 1rem; }
 .hotel-city-links a, .budget-return { display:inline-flex; align-items:center; min-height:44px; text-underline-offset:3px; }
-.hotel-city-head h3, #centre-stay, #hi-reservas, #quebec-viejo-comparacion, .hotel-calculate, .ski-calculate, .transfer-calculate, #billetes-interurbanos, #billetes-interurbanos > summary { scroll-margin-top:calc(var(--header-height,100px) + 8px); }
+.hotel-city-head h3, #centre-stay, #hi-reservas, #condiciones-hoteles, #quebec-viejo-comparacion, .hotel-calculate, .ski-calculate, .transfer-calculate, #billetes-interurbanos, #billetes-interurbanos > summary { scroll-margin-top:calc(var(--header-height,100px) + 8px); }
 .budget-return { color:inherit; }
 #budget-summary .budget-return:is(:hover,:focus-visible) { color:inherit; text-decoration-thickness:2px; }
 .budget-return[hidden] { display:none; }
@@ -635,4 +644,26 @@ body input[type=checkbox] { min-height:var(--tap);height:var(--tap);width:var(--
 @media screen and (max-width:374px) {
   #inicio .field-map-layout figure { margin-inline:-12px; }
   .field-diagram .secondary { font-size:17px; }
+}
+@media screen {
+  #inicio #presupuesto:has(.budget-layout :focus-visible) .mobile-budget.is-visible,
+  #inicio:has(#preparativos :focus-visible) .mobile-budget.is-visible { display:none; }
+  #inicio :is(.print-day,.list-actions) :is(a,button,summary) { scroll-margin-block-start:var(--sticky-calendar-height,0px); }
+}
+
+.show-budget-link { display:inline-flex; align-items:center; min-height:44px; font-weight:600; }
+#funciones-con-boleto > summary { min-height:44px; padding-block:12px; font-weight:600; }
+#funciones-con-boleto .budget-options { margin-top:0; }
+@media print {
+  .show-budget-link { display:none; }
+  #inicio #funciones-con-boleto > summary { break-after:avoid; padding:4px 0; margin:0; line-height:1.15; min-height:0; }
+  #inicio #funciones-con-boleto > p, #inicio #funciones-con-boleto caption { break-after:avoid; }
+  #inicio #funciones-con-boleto .budget-options { margin:0; }
+  #inicio #funciones-con-boleto .budget-options td { padding:3px 4px!important; line-height:1.3; }
+  #inicio #funciones-con-boleto .option-label { min-height:0; margin:0 0 2px; padding:0; }
+  #inicio #funciones-con-boleto .option-check { width:12px; height:12px; min-height:0; }
+  #inicio #funciones-con-boleto .option-evidence { border:0; margin:0; padding:0; }
+  #inicio #funciones-con-boleto .option-evidence > summary { display:none; }
+  #inicio #funciones-con-boleto .option-note, #inicio #funciones-con-boleto .original-price { margin:0; line-height:1.3; }
+  #inicio #funciones-con-boleto .cost-input { width:100%; min-height:0!important; padding:0 4px; }
 }

@@ -40,6 +40,13 @@ try {
   const terms=page.locator('#condiciones-hoteles');
   assert.ok(await terms.evaluate(el=>el===document.activeElement && el.closest('details').open));
   assert.match(await terms.innerText(),/HI.*ByWard.*Le Roberval/);
+  await termsShortcut.click();
+  await page.waitForFunction(()=>{
+    const target=document.getElementById('condiciones-hoteles');
+    const top=target.getBoundingClientRect().top;
+    return top>=document.querySelector('.topbar').getBoundingClientRect().bottom && top<innerHeight;
+  });
+
   await page.goBack();
   await page.waitForFunction(()=>document.activeElement?.id==='hi-reservas');
   const datedHotelLinks = [
@@ -228,7 +235,31 @@ try {
   const lodgingSubtotal=page.locator('#selected-lodging');
   assert.equal(await lodgingSubtotal.innerText(),'Incluye CAD 1,869.81 de hospedaje por las 12 noches para dos.');
   assert.equal(await lodgingSubtotal.isVisible(),true);
+  const originalViewport=page.viewportSize();
+  await page.setViewportSize({width:1280,height:900});
+  const enlarged=await page.addStyleTag({content:
+    '#inicio .budget-layout {font-size:32px} #inicio .summary-amount {font-size:80px}'
+  });
+  const amountLines=await page.locator('.summary-amount').evaluateAll(amounts=>amounts.map(amount=>{
+    const figure=document.createRange();
+    figure.selectNodeContents(amount.firstChild);
+    return figure.getClientRects().length;
+  }));
+  assert.deepEqual(amountLines,[1,1],'Cada importe ampliado cabe en una línea');
+  await enlarged.evaluate(style=>style.remove());
+  await page.setViewportSize(originalViewport);
   const selectedOttawa=page.locator('#amount-ottawa-hotel');
+  await page.locator('#ottawa-flexible > summary').click();
+  await page.getByRole('link',{name:'Comparar el gasto de Ottawa'}).click();
+  assert.ok(await selectedOttawa.evaluate(el=>el===document.activeElement));
+  await page.getByRole('button',{name:'Usar Alt Hotel con cancelación el 17'}).click();
+  assert.equal(await selectedOttawa.inputValue(),'292.265');
+  assert.match(await lodgingSubtotal.innerText(),/2,083\.34/);
+  assert.equal(await page.locator('#amount-quebec-hotel').inputValue(),'331.13');
+  assert.equal(await page.locator('#hotel-scenario').inputValue(),'836.55');
+  await page.getByRole('button',{name:'Usar ByWard con desayuno'}).click();
+  assert.equal(await selectedOttawa.inputValue(),'185.50');
+  assert.match(await lodgingSubtotal.innerText(),/1,869\.81/);
   await selectedOttawa.fill('200');
   assert.match(await lodgingSubtotal.innerText(),/1,898\.81/);
   await selectedOttawa.fill('');
@@ -243,7 +274,7 @@ try {
   assert.equal(await historicStays.evaluate(el=>el.open),true);
   const historicPrices=[
     ['intendant','468.28','2,144.11'],
-    ['remparts','497.435','2,202.42'],
+    ['remparts','503.54','2,214.63'],
     ['esplanade','616.43','2,440.41'],
   ];
   for(const [id,perPerson,tripTotal] of historicPrices){
@@ -286,6 +317,10 @@ try {
   assert.match(await page.locator('#exact-total').textContent(),/46,028\.06/);
   assert.equal(await page.locator('#budget-summary').evaluate(el=>el===document.activeElement),true);
   const fallsAmount=page.locator('#amount-montmorency');
+  const tuesdaySki=page.getByRole('button',{name:'Calcular catarata el lunes y Stoneham el martes'});
+  const baseMuseum=await dayCost(16);
+  const baseTremblant=await dayCost(23);
+  const baseMonday=await dayCost(15);
   const fallsByBus=subtotal(await page.locator('#exact-total').textContent());
   await page.getByRole('button',{name:'Vista frontal · taxi desde Le Voyageur',exact:true}).click();
   assert.equal(await fallsAmount.inputValue(),'44.50');
@@ -296,17 +331,32 @@ try {
   assert.equal(Math.round((subtotal(await page.locator('#exact-total').textContent())-fallsByBus)*100),3152);
   await skiFromMontreal.click();
   assert.equal(await fallsAmount.inputValue(),'51.50');
+  await tuesdaySki.click();
+  assert.equal(await page.locator('#ski-destination').inputValue(),'stoneham-16');
+  assert.equal(await page.locator('#amount-stoneham-16-tour').inputValue(),'208.22');
+  assert.equal(await page.locator('#option-montmorency').isChecked(),true);
+  assert.equal(await fallsAmount.inputValue(),'51.50');
+  assert.notEqual(await dayCost(16),baseMuseum);
+  assert.notEqual(await dayCost(23),baseTremblant);
+  assert.equal(await page.locator('#option-tremblant-tour').isChecked(),false);
+  assert.equal(await page.locator('#option-stoneham-tour').isChecked(),false);
+  const dailyNotes=await page.locator('#daily-costs').textContent();
+  assert.match(dailyNotes,/Stoneham y regreso para el hockey/);
+  assert.match(dailyNotes,/Montreal · día libre/);
   await skiFromQuebec.click();
   assert.equal(await fallsAmount.isVisible(),false);
   await skiFromMontreal.click();
   assert.equal(Math.round((subtotal(await page.locator('#exact-total').textContent())-fallsByBus)*100),3152);
   await fallsAmount.fill('');
+  await tuesdaySki.click();
+  assert.equal(await fallsAmount.inputValue(),'');
   await skiFromMontreal.click();
   assert.equal(await fallsAmount.inputValue(),'');
   assert.match(await page.locator('#pending-costs').textContent(),/Montmorency/);
   await page.getByRole('button',{name:'Paseo alto · autobús 800'}).click();
   assert.equal(await fallsAmount.inputValue(),'19.98');
   assert.equal(subtotal(await page.locator('#exact-total').textContent()),fallsByBus);
+  assert.equal(await dayCost(15),baseMonday);
   await page.getByRole('button',{name:'Calcular catarata y Tremblant con la tarifa regular'}).click();
   assert.equal(await page.locator('#amount-tremblant-tour').inputValue(),'257.165');
   assert.match(await page.locator('#exact-total').textContent(),/47,901\.93/);
@@ -396,11 +446,12 @@ try {
     assert.match(await frontWalk.locator('..').innerText(),/5300 boulevard Sainte-Anne/);
     await page.keyboard.press('Enter');
     const table = comparison.getByRole('table');
-    assert.equal(await table.getByRole('rowheader').count(), 3);
+    const excursionNames = ['Montmorency · lunes 15', 'Stoneham · lunes 15', 'Stoneham · martes 16', 'Tremblant · martes 23'];
+    assert.deepEqual((await table.getByRole('rowheader').allTextContents()), excursionNames);
     assert.equal(await table.getByRole('columnheader').count(), 3);
     const scroll = await comparison.locator('.table-scroll').evaluate(el => el.scrollWidth - el.clientWidth);
     assert.ok(scroll <= 1, 'La comparación debe caber a '+width+' px');
-    assert.equal(await comparison.locator('.excursion-label:visible').count(), width < 650 ? 6 : 0);
+    assert.equal(await comparison.locator('.excursion-label:visible').count(), width < 650 ? 2 * excursionNames.length : 0);
   }
   await page.setViewportSize({width:390,height:844});
   await page.locator('a[href="#entrada-canada"]').first().click();
@@ -523,7 +574,7 @@ try {
       credit:img.closest('figure').querySelector('figcaption a').href}};
   },staticCopy);
   for(const [id,namePattern] of [
-    ['montmorency-invierno',/^Catarata de Montmorency y su puente suspendido en invierno/],
+    ['montmorency-invierno',/^Caída de Montmorency entre paredes de hielo, con el puente arriba y un cono blanco/],
     ['cc-hotel-hi-entrada',/^Entrada de HI Québec con puerta doble de madera/],
   ]){
     const selector=`img[data-photo="${id}"]`;

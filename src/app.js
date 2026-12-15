@@ -4,7 +4,8 @@
   const mx = (n, digits=0) => new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN',minimumFractionDigits:digits,maximumFractionDigits:digits}).format(n);
   const cad = n => new Intl.NumberFormat('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2}).format(n);
   const approx = n => '≈ '+mx(Math.round(n/100)*100);
-  const daily=JSON.parse($('daily-data').textContent).diario;
+  const budgetData=JSON.parse($('daily-data').textContent);
+  const daily=budgetData.diario;
   const tabs=Array.from(document.querySelectorAll('[role=tab]'));
   const panels=Array.from(document.querySelectorAll('[role=tabpanel]'));
   const itinerary=$('recorrido');
@@ -81,15 +82,15 @@
   function collectItems(){return rows.map(row=>({name:row.dataset.name,category:row.dataset.category,amount:row.querySelector('.cost-input')?.value ?? Number(row.dataset.amount),people:Number(row.querySelector('.people').value),selected:row.querySelector('.option-check').checked,day:Number(row.dataset.day),id:row.dataset.id}));}
   function renderBudget(){
     const skiDestination=skiSelector.value;
-    const activeSki=TravelBudget.skiOptions[skiDestination].id;
+    const activeSki=TravelBudget.skiOptions[skiDestination];
     const baseFx=Number($('fx').value),fxBuffer=Number($('fx-buffer').value);
     const fx=Math.round(baseFx*(1+fxBuffer)*100)/100;
     if(!$('fx').value || !$('fx').checkValidity()){$('input-error').textContent='Introduce un tipo de cambio válido entre 1 y 100 MXN por CAD. Se conserva el último cálculo válido.';$('input-error').hidden=false;return;}
     rows.forEach(row=>{
       const id=row.dataset.id;
       const isSki=skiIds.includes(id);
-      row.hidden=(isSki && id!==activeSki) || (skiDestination==='stoneham' && id==='montmorency');
-      if(isSki)row.querySelector('.option-check').checked=id===activeSki;
+      row.hidden=(isSki && id!==activeSki.id) || (activeSki.day===15 && id==='montmorency');
+      if(isSki)row.querySelector('.option-check').checked=id===activeSki.id;
       const selected=!row.hidden && row.querySelector('.option-check').checked;
       const cost=row.querySelector('.cost-input');
       if(cost)cost.disabled=!selected;
@@ -171,7 +172,7 @@
         amount+=Number(i.amount)*i.people/2*allocation;
       });
       const total=amount*fx,excess=Math.max(0,total-3000);
-      const reasons={13:'Llegada a Quebec y noche de Carnaval',14:'Carnaval y Super Bowl',15:skiDestination==='stoneham'?'Stoneham · clase y traslado':'Quebec · casco histórico y Montmorency si se añade',16:'Museo y hockey',17:'Quebec–Ottawa y alojamiento',18:'Ottawa · segunda noche',19:'Ottawa–Montreal y hotel',20:'Mont Royal y barrios · fin de semana',21:'Viejo Montreal',22:'Nuestro aniversario',23:skiDestination==='stoneham'?'Montreal · día libre':'Tremblant · clase y traslado',24:'Biodôme y Hochelaga',25:airport25.label};
+      const reasons={13:'Llegada a Quebec y noche de Carnaval',14:'Carnaval y Super Bowl',15:activeSki.day===15?'Stoneham · clase y traslado':'Quebec · casco histórico y Montmorency si se añade',16:activeSki.day===16?'Stoneham y regreso para el hockey':'Museo y hockey',17:'Quebec–Ottawa y alojamiento',18:'Ottawa · segunda noche',19:'Ottawa–Montreal y hotel',20:'Mont Royal y barrios · fin de semana',21:'Viejo Montreal',22:'Nuestro aniversario',23:activeSki.day===23?'Tremblant · clase y traslado':'Montreal · día libre',24:'Biodôme y Hochelaga',25:airport25.label};
       let reason=reasons[day]||'Hotel, comidas y movilidad local';
       if(quebecHotelSplit&&day>=13&&day<=16)reason+=day===13?' · Primera noche separada':' · Hotel prorrateado';
       const dailyPrice=dayPending?`Total parcial<small class="original-price">${mx(total)} ya incluidos</small>`:mx(total);
@@ -228,10 +229,11 @@
     button.addEventListener('click',()=>{
       const station=button.dataset.station;
       const {id,day}=TravelBudget.skiOptions[station];
-      const plannedMobility=daily.find(entry=>Number(entry.fecha.slice(-2))===day).local_CAD_pp;
+      // Only Tremblant includes the day's ordinary transit. On the 16th that allowance covers the hockey trip.
+      const plannedMobility=station==='tremblant'?daily.find(entry=>Number(entry.fecha.slice(-2))===day).local_CAD_pp:0;
       skiSelector.value=station;
       $('amount-'+id).value=halfCouplePrice(Number(button.dataset.couple)-2*plannedMobility);
-      const falls=station==='tremblant';
+      const falls=day!==15;
       $('option-montmorency').checked=falls;
       if(falls){
         $('option-montmorency').closest('tr').querySelector('.people').value='2';
@@ -266,13 +268,17 @@
   hotelScenario.addEventListener('input',()=>{
     if(hotelScenario.value!==hotelReference.value)hotelReference.value='';
   });
-  const museumOptions=[$('option-mcq'),$('option-mnbaq')];
-  for(const option of museumOptions){
-    option.addEventListener('input',()=>{
-      if(option.checked) museumOptions.find(other=>other!==option).checked=false;
-    });
+  // Cada par ofrece dos actividades incompatibles en una misma franja.
+  const exclusivePairs = [
+    [$('option-mcq'), $('option-mnbaq')],
+    [$('option-symbio'), $('option-danza-ottawa')]
+  ];
+  for (const [first, second] of exclusivePairs) {
+    first.addEventListener('input', () => { if (first.checked) second.checked = false; });
+    second.addEventListener('input', () => { if (second.checked) first.checked = false; });
   }
-  document.querySelectorAll('#presupuesto input,#presupuesto select').forEach(control=>control.addEventListener('input',renderBudget));
+  const budgetControls = [...document.querySelectorAll('#presupuesto input[id], #presupuesto select[id]')];
+  budgetControls.forEach(control=>control.addEventListener('input',renderBudget));
   $('reset-budget').addEventListener('click',()=>{
     quebecHotelSplit=null;
     $('insurance-total').value=$('insurance-total').defaultValue;$('fx').value=$('fx').defaultValue;$('fx-buffer').value='.05';hotelScenario.value='';hotelReference.value='';skiSelector.value='tremblant';
@@ -282,6 +288,44 @@
     rows.forEach(row=>{row.querySelector('.option-check').checked=row.dataset.default==='true';row.querySelector('.people').value='2';const input=row.querySelector('.cost-input');if(input)input.value=input.defaultValue;});renderBudget();
   });
   renderBudget();
+  // Back and reload can restore the price fields after the browser has painted the initial totals.
+  const budgetKey = 'presupuesto:' + location.pathname + ':' + budgetData.revision;
+  let restoringBudget = false;
+  window.addEventListener('pagehide', () => {
+    if (restoringBudget) return;
+    const values = Object.fromEntries(budgetControls.map(field => [
+      field.id, field.type === 'checkbox' ? field.checked : field.value
+    ]));
+    const budget = {values, quebecHotelSplit};
+    if (!budgetReturn.hidden) budget.origin = [budgetReturn.hash.slice(1), budgetReturn.textContent];
+    try { sessionStorage.setItem(budgetKey, JSON.stringify(budget)); } catch { /* Almacenamiento deshabilitado. */ }
+  });
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) return;
+    const navigation = performance.getEntriesByType('navigation')[0];
+    if (!navigation || !['reload','back_forward'].includes(navigation.type)) return;
+    let saved;
+    try { saved = JSON.parse(sessionStorage.getItem(budgetKey)); } catch { /* Usar lo que restauró el navegador. */ }
+    restoringBudget = true;
+    requestAnimationFrame(() => {
+      if (saved?.values) {
+        for (const field of budgetControls) {
+          if (!Object.hasOwn(saved.values, field.id)) continue;
+          if (field.type === 'checkbox') field.checked = saved.values[field.id];
+          else field.value = saved.values[field.id];
+        }
+        quebecHotelSplit = saved.quebecHotelSplit;
+        const origin = saved.origin && $(saved.origin[0]);
+        if (origin?.matches('.hotel-calculate,.ski-calculate,.transfer-calculate')) {
+          budgetReturn.href = '#' + origin.id;
+          budgetReturn.textContent = saved.origin[1];
+          budgetReturn.hidden = false;
+        }
+      }
+      $('fx-buffer').dispatchEvent(new Event('input', {bubbles:true}));
+      restoringBudget = false;
+    });
+  });
   const guideUrl=new URL(window.location.href);
   guideUrl.hash='';
   $('download-guide').href=guideUrl.href;

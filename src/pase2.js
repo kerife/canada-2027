@@ -140,8 +140,11 @@
   const itinerary=document.getElementById('recorrido');
   const header=document.querySelector('.topbar');
   const dock=itinerary.querySelector('.itinerary-dock');
+  function stickyCalendarHeight(){
+    return getComputedStyle(dock).position==='sticky'?dock.offsetHeight:0;
+  }
   function itineraryHeaderOffset(){
-    return header.offsetHeight+(getComputedStyle(dock).position==='sticky'?dock.offsetHeight:0)+8;
+    return header.offsetHeight+stickyCalendarHeight()+8;
   }
   const heading=itinerary.querySelector('.section-head');
   const info=document.createElement('details');info.className='itinerary-info';
@@ -173,7 +176,7 @@
   document.getElementById('detalle-provisiones').before(transferChoices);
   transferChoices.open=false;
   function isInformationTarget(target){
-    return target && (target===transferChoices || info.contains(target));
+    return target && (target===transferChoices || target.id==='funciones-con-boleto' || info.contains(target));
   }
   function revealInformation(){
     const target=document.getElementById(location.hash.slice(1));
@@ -189,11 +192,10 @@
       const inset=day?itineraryHeaderOffset():header.offsetHeight+8;
       scrollTo({top:scrollY+target.getBoundingClientRect().top-inset,behavior:'instant'});
     } else if(isInformationTarget(target)){
-      if(info.contains(target)) info.open=true;
-      if(target.tagName==='DETAILS') target.open=true;
+      for(let detail=target.closest('details');detail;detail=detail.parentElement.closest('details')) detail.open=true;
       const summary=target.tagName==='DETAILS'?target.querySelector(':scope>summary'):null;
       const anchor=summary||target;
-      if(summary)summary.focus({preventScroll:true});
+      if(anchor.matches('a,summary'))anchor.focus({preventScroll:true});
       scrollTo({top:scrollY+anchor.getBoundingClientRect().top-header.offsetHeight-8,behavior:'instant'});
     }
   }
@@ -204,6 +206,7 @@
     if(!link) return;
     if(!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey){
       let origin=link.classList.contains('day-stay-link')?link:null;
+      if(link.id && info.contains(link) && link.hash.startsWith('#day-')) origin=link;
       if(link.hash==='#aniversario') origin=visibleStopSummary();
       if(origin) history.replaceState(history.state,'','#'+origin.id);
     }
@@ -264,7 +267,13 @@
   window.addEventListener('beforeprint',()=>{printing=true;});
   // app.js restores its synchronous DOM snapshot; only then remember that state.
   window.addEventListener('afterprint',()=>{remember();setTimeout(()=>{printing=false;},0);});
-  new ResizeObserver(()=>document.documentElement.style.setProperty('--header-height',`${Math.ceil(header.getBoundingClientRect().height)}px`)).observe(header);
+  const calendarSizes=new ResizeObserver(()=>{
+    const style=document.documentElement.style;
+    style.setProperty('--header-height',header.offsetHeight+'px');
+    style.setProperty('--sticky-calendar-height',stickyCalendarHeight()+'px');
+  });
+  calendarSizes.observe(header);
+  calendarSizes.observe(dock);
   document.querySelectorAll('.topbar a[href="#recorrido"]').forEach(link=>link.addEventListener('click',event=>{
     event.preventDefault();history.replaceState(null,'','#recorrido');
     if(view==='list')scrollAgenda();else itinerary.scrollIntoView({block:'start',behavior:'instant'});
