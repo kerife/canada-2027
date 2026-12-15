@@ -99,6 +99,22 @@ for (const width of [320, 375, 1440]) {
     assert.equal(await rows.locator('input:checked').count(), 0);
     assert.equal(await page.locator('#exact-total').textContent(), initialState);
     assert.deepEqual(await dailyAmounts(page), days);
+    if (width === 375) {
+      await page.addInitScript(() => {
+        const key = Object.keys(sessionStorage).find(key => key.startsWith('presupuesto:'));
+        const saved = JSON.parse(sessionStorage.getItem(key));
+        delete saved.confirmedStay;
+        saved.values['amount-quebec-hotel'] = '331.13';
+        saved.values['amount-ottawa-hotel'] = '210';
+        saved.origin = ['comparar-hotel-hi-split', 'Comparación anterior'];
+        saved.quebecHotelSplit = [217.30, 444.96];
+        sessionStorage.setItem(key, JSON.stringify(saved));
+      });
+      await page.reload();
+      await page.waitForFunction(() => document.querySelector('#amount-ottawa-hotel').value === '210');
+      assert.equal(await page.locator('#amount-quebec-hotel').inputValue(), '747.315');
+      assert.equal(await page.locator('#budget-return').isVisible(), false);
+    }
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();
