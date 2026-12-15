@@ -394,7 +394,21 @@ body input[type=checkbox] { min-height:var(--tap);height:var(--tap);width:var(--
   #inicio #hoteles .hotel-subsection h5 { font-size:14px;margin-bottom:3px; }
 }
 
-#inicio #hoteles .hotel-plan-total { margin:0 0 var(--space-4);padding:var(--space-3) var(--space-4);border-left:2px solid var(--accent);background:var(--surface); }
+#inicio .hotel-plans { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-5);margin:0 0 var(--space-4); }
+#inicio #hoteles .hotel-plan-total { display:flex;flex-direction:column;align-items:flex-start;margin:0;padding:var(--space-3) 0;border-top:1px solid var(--accent); }
+#inicio #hoteles .hotel-plan-total h3 { margin:0 0 .5rem;font-size:clamp(1.3rem,2vw,1.75rem);overflow-wrap:anywhere; }
+#inicio #hoteles .hotel-plan-total > p { line-height:1.5; }
+#inicio .hotel-plan-total summary { display:list-item;align-content:center;min-height:44px;margin:.25rem 0;cursor:pointer; }
+#inicio .hotel-plan-total .hotel-calculate { margin-top:auto; }
+@media screen and (min-width:1000px) {
+  #inicio .hero-links { column-gap:14px; }
+}
+@media screen and (max-width:700px) {
+  #inicio #hoteles .section-head { margin-bottom:.5rem; }
+  #inicio .hotel-plans { grid-template-columns:minmax(0,1fr);gap:.5rem; }
+  #inicio .hero-links { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:.75rem;justify-items:start; }
+  #inicio .hero-links a { max-width:100%;overflow-wrap:anywhere; }
+}
 
 @page {
   margin:12mm;

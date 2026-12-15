@@ -115,7 +115,7 @@ try {
     assert.ok(await page.locator('#hotel-city-'+index).evaluate(heading=>heading.getBoundingClientRect().top>=document.querySelector('.topbar').getBoundingClientRect().bottom-1));
   }
   await insurance.fill('525.86');
-  await page.locator('.route-list a[href="#catarata-o-esqui"]').click();
+  await page.locator('.hero-links a[href="#catarata-o-esqui"]').click();
   const skiFromMontreal=page.getByRole('button',{name:'Calcular catarata y Tremblant en transporte público'});
   const skiFromQuebec=page.getByRole('button',{name:'Calcular Stoneham en transporte público'});
   await skiFromMontreal.click();
@@ -156,12 +156,12 @@ try {
   assert.equal(await page.locator('#exact-total').textContent(),original);
   for(const [selector,amount] of estimates) assert.equal(await page.locator(selector).inputValue(),amount);
 
-  await page.locator('.route-list a[href="#catarata-o-esqui"]').click();
+  await page.locator('.hero-links a[href="#catarata-o-esqui"]').click();
   const comparison = page.locator('#catarata-o-esqui[open]');
   await comparison.waitFor({state:'visible'});
   for (const width of [320, 375, 768, 1440]) {
     await page.setViewportSize({width, height:850});
-    await page.locator('.route-list a[href="#catarata-o-esqui"]').click();
+    await page.locator('.hero-links a[href="#catarata-o-esqui"]').click();
     assert.ok(await comparison.locator(':scope>summary').evaluate(el=>{
       const y=el.getBoundingClientRect().top;
       const dock=document.querySelector('.itinerary-dock');
