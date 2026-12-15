@@ -37,7 +37,7 @@ input,select { font-size:var(--text-small); }
 #inicio :is(.budget-options,.daily-table,.base-row,.people-stepper select) { font-size:var(--text-meta); }
 #inicio .budget-group td,#inicio .budget-options td::before { font-size:var(--text-label); }
 #inicio .mobile-budget :is(span,strong,a) { font-size:var(--text-meta); }
-#inicio .calendar-note>strong,#inicio .transport>strong { font-size:var(--text-label); }
+#inicio .transport>strong { font-size:var(--text-label); }
 #inicio .hero-copy>p:not(.hero-brand):not(.eyebrow) { font-size:var(--text-body); }
 #inicio .hero-context .hero-note { font-size:var(--text-meta)!important; }
 #inicio .hero-jump { font-size:var(--text-small); }

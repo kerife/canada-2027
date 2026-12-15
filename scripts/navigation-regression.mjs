@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import {open,save} from './common.mjs';
+import {chromium,webkit} from 'playwright';
+import {base,open,save} from './common.mjs';
 const {browser,page}=await open();
 try{
  await page.keyboard.press('Tab');
@@ -42,5 +43,80 @@ try{
    await page.locator('[data-itinerary-view=day]').click();
    await assertHeadingVisible();
  }
- await save('navigation.json',{skipVisible:true,currentDayPreserved:true,heroFocusInBothViews:true});console.log('PASS salto visible y CTA con fecha elegida en ambas vistas');
 }finally{await browser.close();}
+
+const results=[];
+const engines=[['chromium',chromium]];
+if(process.argv.includes('--webkit')) engines.push(['webkit',webkit]);
+for(const [engine,type] of engines){
+ const browser=await type.launch({headless:true});
+ try{
+  for(const [width,height] of [[390,844],[1440,900]]){
+   const page=await browser.newPage({viewport:{width,height},hasTouch:width===390,reducedMotion:'reduce'});
+   await page.goto(base+'/index.html');
+   await page.evaluate(()=>document.fonts.ready);
+   await page.locator('.hero-jump').click();
+   await page.locator('#tab-23').click();
+   const list=page.getByRole('button',{name:'Lista completa',exact:true});
+   const day=page.getByRole('button',{name:'Por día',exact:true});
+   const agenda=page.getByRole('link',{name:'Itinerario',exact:true});
+   await list.click();
+   await agenda.click();
+   await day.click();
+   assert.ok(await page.locator('#day-23').isVisible(),engine+' '+width+' mantiene el día desde la cabecera de la lista');
+   await list.click();
+   await page.locator('#day-24 .day-header').evaluate(heading=>{
+    const inset=document.querySelector('.itinerary-dock').getBoundingClientRect().bottom;
+    window.scrollBy(0,heading.getBoundingClientRect().top-inset-40);
+   });
+   const heading=page.locator('#day-24 .day-header');
+   assert.ok(await heading.evaluate(el=>{
+    const r=el.getBoundingClientRect();
+    const dock=document.querySelector('.itinerary-dock').getBoundingClientRect();
+    return r.top>=dock.bottom&&r.bottom<=innerHeight;
+   }), 'El encabezado del 24 está a la vista antes de cambiar el modo');
+   await day.click();
+   assert.ok(await heading.isVisible(),engine+' '+width+' conserva el día que se lee en la lista');
+   assert.equal(await page.evaluate(()=>document.activeElement.id),'tab-24');
+
+   await page.locator('.brand').click();
+   assert.equal(new URL(page.url()).hash,'#inicio');
+   await page.locator('.hero-jump').click();
+   await page.locator('#tab-22').click();
+   const dinner=page.locator('#day-22 .activity-card').filter({has:page.getByRole('heading',{name:'Cena de aniversario',exact:true})});
+   const detail=dinner.locator('.stop-details');
+   const trigger=detail.locator('summary');
+   await trigger.click();
+   await page.getByRole('link',{name:'Aniversario',exact:true}).click();
+   assert.equal(new URL(page.url()).hash,'#aniversario');
+   await page.goBack();
+   await page.waitForFunction(()=>document.activeElement.matches('#day-22 .stop-details > summary'),{},{timeout:1800});
+   assert.ok(await detail.evaluate(el=>el.open),'La parada sigue abierta al regresar');
+   assert.ok(await trigger.evaluate(el=>{
+    const r=el.getBoundingClientRect();
+    const dock=document.querySelector('.itinerary-dock').getBoundingClientRect();
+    return document.activeElement===el&&r.top>=dock.bottom&&r.bottom<=innerHeight;
+   }),engine+' '+width+' regresa a Cena de aniversario con foco y posición visibles');
+   assert.equal(await page.locator('[role=tab][aria-selected=true]').getAttribute('id'),'tab-22');
+
+   await page.locator('#tab-13').click();
+   const arrival=page.locator('#day-13 .day-contingency');
+   await arrival.locator('summary').click();
+   await arrival.getByRole('link').click();
+   assert.equal(await page.evaluate(()=>document.activeElement.id),'hi-reservas');
+   await page.goBack();
+   await page.waitForFunction(()=>document.activeElement.id==='consulta-hotel-13');
+
+   const economy=page.getByRole('button',{name:'Ver presupuesto con Le Voyageur',exact:true});
+   await economy.click();
+   assert.equal(new URL(page.url()).hash,'#budget-summary');
+   await page.goBack();
+   await page.waitForFunction(()=>document.activeElement.id==='comparar-hotel-economy');
+   assert.equal(await page.locator('#hotel-reference').inputValue(),'836.55');
+   results.push({engine,width,height,readingDayPreserved:true,anniversaryReturnVisible:true,hotelAndBudgetLinksPreserved:true});
+   await page.close();
+  }
+ }finally{await browser.close();}
+}
+await save('navigation.json',{skipVisible:true,currentDayPreserved:true,heroFocusInBothViews:true,results});
+console.log('PASS salto, fecha de lectura y retorno del aniversario visibles en '+engines.map(([engine])=>engine).join(' y '));

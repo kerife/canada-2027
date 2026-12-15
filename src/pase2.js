@@ -145,12 +145,32 @@
   info.append(heading.querySelector(':scope>p'),heading.nextElementSibling);
   info.append(document.getElementById('actualizacion'));
   dock.before(info);
+  const stopDetails=[...itinerary.querySelectorAll('.stop-details')];
+  itinerary.querySelectorAll('.print-day').forEach(day=>{
+    day.querySelectorAll('.stop-details > summary').forEach((summary,index)=>{
+      summary.id=day.id+'-stop-'+(index+1);
+    });
+  });
+  let lastStopSummary;
+  itinerary.addEventListener('focusin',event=>{
+    if(event.target.matches('.stop-details > summary')) lastStopSummary=event.target;
+  });
+  function visibleStopSummary(){
+    const inset=itineraryHeaderOffset();
+    const focusedBounds=lastStopSummary?.getBoundingClientRect();
+    if(focusedBounds?.height&&focusedBounds.top>=inset&&focusedBounds.bottom<=innerHeight) return lastStopSummary;
+    const stop=stopDetails.find(detail=>{
+      const bounds=detail.closest('.activity-card').getBoundingClientRect();
+      return bounds.bottom>inset&&bounds.top<innerHeight;
+    });
+    return stop?.querySelector(':scope > summary');
+  }
   function revealInformation(){
     const target=document.getElementById(location.hash.slice(1));
-    if(target?.matches('.day-stay-link,#hi-reservas')){
+    if(target?.matches('.day-stay-link,#hi-reservas,.stop-details > summary')){
       const day=target.closest('.print-day');
       if(day?.hidden) document.getElementById(day.getAttribute('aria-labelledby')).click();
-      target.closest('details').open=true;
+      if(!target.matches('summary')) target.closest('details').open=true;
       target.focus({preventScroll:true});
       const inset=day?itineraryHeaderOffset():header.offsetHeight+8;
       scrollTo({top:scrollY+target.getBoundingClientRect().top-inset,behavior:'instant'});
@@ -167,13 +187,15 @@
   addEventListener('pageshow',revealInformation);
   document.addEventListener('click',event=>{
     const link=event.target.closest('a[href^="#"]');
-    if(link?.classList.contains('day-stay-link') && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey){
-      history.replaceState(history.state,'','#'+link.id);
+    if(!link) return;
+    if(!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey){
+      let origin=link.classList.contains('day-stay-link')?link:null;
+      if(link.hash==='#aniversario') origin=visibleStopSummary();
+      if(origin) history.replaceState(history.state,'','#'+origin.id);
     }
-    if(!link || !location.hash || link.hash!==location.hash || !info.contains(document.getElementById(location.hash.slice(1))))return;
+    if(!location.hash || link.hash!==location.hash || !info.contains(document.getElementById(location.hash.slice(1))))return;
     event.preventDefault();revealInformation();
   });
-  const stopDetails=[...itinerary.querySelectorAll('.stop-details')];
   const states={day:new Set(),list:new Set()};let view='day',restoring=false,printing=false;
   function showSelectedDay(focusTab=false){
     const tab=dock.querySelector('[aria-selected=true]');

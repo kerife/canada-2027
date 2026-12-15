@@ -24,8 +24,22 @@
     });
     if(focus) (view==='list'?panels[active]:tabs[active]).focus();
   }
+  function dayBeingRead() {
+    const dock=itinerary.querySelector('.itinerary-dock');
+    const style=getComputedStyle(dock);
+    const bar=dock.getBoundingClientRect();
+    if(style.position!=='sticky'||bar.top>parseFloat(style.top)+1) return active;
+    // Sample below the sticky controls, allowing a new day heading to come fully into view.
+    const readingLine=Math.min(innerHeight-1,bar.bottom+96);
+    const index=panels.findIndex(panel=>{
+      const bounds=panel.getBoundingClientRect();
+      return bounds.top<=readingLine&&bounds.bottom>readingLine;
+    });
+    return index<0?active:index;
+  }
   function setView(next) {
     if(next===view) return;
+    if(next==='day') active=dayBeingRead();
     view=next;
     itinerary.classList.toggle('list-view',view==='list');
     dateTabs.hidden=view==='list';

@@ -13,6 +13,21 @@ try {
   assert.equal(download.suggestedFilename(),'Canada-febrero-2027.html');
   assert.deepEqual(await readFile(await download.path()), await readFile('index.html'));
   await page.locator('.hero-jump').click();
+  for (const [day, decision, destination] of [[20, /hielo o niebla/, '1380 rue Sherbrooke Ouest'], [25, /747/, '#52905']]) {
+    await page.locator('#tab-' + day).click();
+    const plan = page.locator('#day-' + day + ' .day-contingency');
+    const action = plan.locator('summary');
+    assert.match(await action.innerText(), decision);
+    const bounds = await action.boundingBox();
+    const dock = await page.locator('.itinerary-dock').boundingBox();
+    assert.ok(bounds.y >= dock.y + dock.height - 1 && bounds.y + bounds.height <= page.viewportSize().height);
+    await action.focus();
+    await page.keyboard.press('Enter');
+    assert.ok((await plan.innerText()).includes(destination));
+    await page.keyboard.press('Enter');
+    assert.equal(await plan.getAttribute('open'), null);
+  }
+  await page.locator('#tab-13').click();
   const arrivalBackup=page.locator('#day-13 .day-contingency');
   await arrivalBackup.locator('summary').click();
   const stayLink=arrivalBackup.getByRole('link');
