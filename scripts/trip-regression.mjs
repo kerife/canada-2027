@@ -7,6 +7,8 @@ import {open, readyPhotos} from './common.mjs';
 
 const {browser, page, errors}=await open();
 try {
+  assert.equal(await page.locator('#download-guide').isVisible(),true);
+  assert.equal(await page.locator('#download-guide').getAttribute('download'),'Canada-febrero-2027.html');
   const downloadEvent = page.waitForEvent('download');
   await page.getByRole('link',{name:'Descargar guía HTML'}).click();
   const download = await downloadEvent;
@@ -175,6 +177,15 @@ try {
   }
   await page.locator('#reset-budget').click();
   assert.equal(await page.locator('#exact-total').textContent(),original);
+  const skateRental = page.locator('#option-youville');
+  const subtotalWithCarnival = subtotal(original);
+  await skateRental.check();
+  assert.equal(subtotal(await page.locator('#exact-total').textContent()), subtotalWithCarnival + 11.50);
+  await page.locator('#option-carnival').uncheck();
+  assert.equal(subtotal(await page.locator('#exact-total').textContent()), Number((subtotalWithCarnival + 11.50 - 35.31).toFixed(2)));
+  await page.locator('#reset-budget').click();
+  assert.equal(await skateRental.isChecked(), false);
+  assert.equal(await page.locator('#exact-total').textContent(), original);
   const civilization=page.locator('#option-mcq'), arts=page.locator('#option-mnbaq');
   await page.locator('#amount-mcq').fill('27');
   assert.equal(subtotal(await page.locator('#exact-total').textContent()),1843.25);
@@ -184,6 +195,29 @@ try {
   assert.equal(subtotal(await page.locator('#exact-total').textContent()),1841.25);
   await civilization.check();
   assert.equal(await arts.isChecked(),false);
+  const walk = page.locator('#option-toonie');
+  await civilization.uncheck();
+  const beforeWalk = subtotal(await page.locator('#exact-total').textContent());
+  const beforeDays = await page.locator('#daily-costs tr').allTextContents();
+  await walk.check();
+  assert.equal(subtotal(await page.locator('#exact-total').textContent()) - beforeWalk, 30);
+  const withWalk = await page.locator('#daily-costs tr').allTextContents();
+  assert.deepEqual(withWalk.filter((row, index) => row !== beforeDays[index]).map(row => parseInt(row)), [16]);
+  await page.locator('#amount-toonie').fill('0');
+  assert.equal(subtotal(await page.locator('#exact-total').textContent()), beforeWalk);
+  await page.locator('#amount-toonie').fill('');
+  assert.match(await page.locator('#pending-costs').textContent(), /Paseo en español/);
+  await page.locator('#ski-destination').selectOption('stoneham-16');
+  assert.equal(await walk.isDisabled(), true);
+  assert.equal(await walk.isChecked(), false);
+  assert.doesNotMatch(await page.locator('#pending-costs').textContent(), /Paseo en español/);
+  await page.locator('#ski-destination').selectOption('tremblant');
+  assert.equal(await walk.isEnabled(), true);
+  await page.locator('#option-montmorency').check();
+  await page.locator('#montmorency-day').selectOption('16');
+  assert.equal(await walk.isDisabled(), true);
+  await page.locator('#montmorency-day').selectOption('15');
+  assert.equal(await walk.isEnabled(), true);
   await page.locator('#reset-budget').click();
   assert.equal(await page.locator('#exact-total').textContent(),original);
   const estimates=[
@@ -612,6 +646,8 @@ try {
   }
   assert.match(await staticPage.locator('#hoteles').innerText(),/1,375\.24/);
   assert.match(await staticPage.locator('#hoteles').innerText(),/1,792\.33/);
+  assert.equal(await page.locator('#download-guide').isVisible(),false);
+  assert.match(await page.locator('#offline-description').innerText(),/copia guardada/);
   assert.equal(await staticPage.locator('#download-guide').isVisible(),false);
   assert.match(await staticPage.locator('.closing').innerText(),/Guardar página/);
   await staticPage.emulateMedia({media:'print'});

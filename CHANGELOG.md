@@ -2,7 +2,12 @@
 
 ## Guía de diciembre de 2026
 
-Portada de Petit-Champlain con acceso a las fechas y al hospedaje. La agenda incluye la catarata de Montmorency el 15 con alternativa por hielo, las cenas anunciadas por MONTRÉAL EN LUMIÈRE y el horario de danza del 24. Los hoteles se comparan por estancia, ocupación y condiciones. La guía de entrada usa la prórroga sanitaria que cubre febrero. La calculadora compara nueve escenarios de hospedaje. La privada de HI Québec se puede consultar en una estancia o separando el sábado. Cada resultado permite volver a la oferta elegida. En la comparación de esquí se pueden aplicar las estimaciones de ambas rutas con transporte público. El 17 y el 19 se detallan las salidas con maletas hacia o desde el tren. El respaldo por hielo del día 20 y el 747 del 25 se abren junto a la fecha. Al volver de Aniversario se recupera la parada de la cena. Al pasar de la lista a un solo día se conserva la fecha que se está leyendo. Un enlace directo a una fecha abre su día y permite regresar con Atrás.
+La edición del 15 de diciembre abre con una fotografía de invierno de Petit-Champlain. Desde la portada se llega directamente a las habitaciones, las fechas, la comparación de excursiones y los requisitos para volar.
+
+- Las doce noches recomendadas combinan HI Québec, ByWard Blue Inn y Le Roberval. Cada estancia identifica la habitación, las condiciones y el precio para dos. El presupuesto admite nueve combinaciones de alojamiento.
+- El lunes 15 incluye Montmorency. La guía distingue la pasarela frontal, el mirador lateral y el puente. Compara dos fechas para Stoneham y la clase de iniciación de Tremblant del 23, con el transporte de cada opción.
+- El calendario conserva el desfile del 13, el Super Bowl del 14 y el aniversario del 22. Añade la noche quebequense de los Remparts del 16, funciones de Ottawa y conciertos gratuitos en Montreal. Las horas coincidentes y los precios de las salidas se pueden comprobar en cada fecha.
+- Los trece días funcionan desde el teléfono o el escritorio, por fecha y en lista. El HTML descargable incorpora las fotografías y la calculadora. El PDF conserva las decisiones que se hayan cargado en el presupuesto.
 
 ## Rediseño editorial · noviembre 2026
 

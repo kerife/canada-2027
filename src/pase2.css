@@ -14,6 +14,7 @@
   --section-space:48px;
   --caption-font:12px;
   --caption-line:18px;
+  --line-control:#788782;
   --hotel-media-height:200px;
   --hotel-icon-size:32px;
   --hotel-meter-width:240px;
@@ -214,6 +215,11 @@ body input[type=checkbox] { min-height:var(--tap);height:var(--tap);width:var(--
 #selected-lodging { margin:0 0 1rem; }
 #inicio .summary-breakdown p,#inicio .summary-breakdown li { color:inherit; }
 #inicio .anniversary .photo-credit>a { color:#fff7ec!important; }
+@media screen and (forced-colors:none) {
+  #inicio #presupuesto :is(input[type=number],select):enabled { border-color:var(--line-control); }
+  #inicio :is(#aniversario,#budget-summary):focus-visible,
+  #inicio :is(#aniversario,#budget-summary) :is(a,button,summary):focus-visible { outline-color:var(--surface); }
+}
 @media screen {
   #inicio .budget-head { margin-bottom:var(--space-6); }
   #inicio .budget-layout { display:grid;grid-template-columns:minmax(0,1fr) clamp(340px,21em,50%);align-items:start;gap:var(--space-6); }
@@ -658,9 +664,13 @@ body input[type=checkbox] { min-height:var(--tap);height:var(--tap);width:var(--
   .field-diagram .secondary { font-size:17px; }
 }
 @media screen {
-  #inicio #presupuesto:has(.budget-layout :focus-visible) .mobile-budget.is-visible,
+  #inicio #presupuesto:has(:focus-visible) .mobile-budget.is-visible:not(:focus-within) {
+    opacity:0;
+    pointer-events:none;
+  }
   #inicio:has(#preparativos :focus-visible) .mobile-budget.is-visible { display:none; }
   #inicio :is(.print-day,.list-actions) :is(a,button,summary) { scroll-margin-block-start:var(--sticky-calendar-height,0px); }
+  #inicio :is(#hoteles,#presupuesto) :is(a,button,input,select,summary):focus-visible { scroll-margin-block-end:24px; }
 }
 
 .show-budget-link { display:inline-flex; align-items:center; min-height:44px; font-weight:600; }

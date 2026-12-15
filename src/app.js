@@ -77,6 +77,7 @@
   const skiSelector=$('ski-destination');
   const fallsDate=$('montmorency-day');
   const fallsCheck=$('option-montmorency');
+  const spanishWalk=$('option-toonie');
   const quebecHotelInput=$('amount-quebec-hotel');
   const train13Input=$('train-13-total');
   const clothingInput=$('clothing-total');
@@ -90,6 +91,8 @@
     if(activeSki.day!==23)fallsDate.value='15';
     fallsDate.disabled=!fallsCheck.checked||activeSki.day!==23;
     fallsCheck.closest('tr').dataset.day=fallsDate.value;
+    spanishWalk.disabled=activeSki.day===16 || (fallsCheck.checked && fallsDate.value==='16' && $('people-montmorency').value==='2');
+    if(spanishWalk.disabled)spanishWalk.checked=false;
     const baseFx=Number($('fx').value),fxBuffer=Number($('fx-buffer').value);
     const fx=Math.round(baseFx*(1+fxBuffer)*100)/100;
     if(!$('fx').value || !$('fx').checkValidity()){$('input-error').textContent='Introduce un tipo de cambio válido entre 1 y 100 MXN por CAD. Se conserva el último cálculo válido.';$('input-error').hidden=false;return;}
@@ -345,9 +348,15 @@
       restoringBudget = false;
     });
   });
-  const guideUrl=new URL(window.location.href);
-  guideUrl.hash='';
-  $('download-guide').href=guideUrl.href;
+  const downloadGuide=$('download-guide');
+  if(location.protocol==='file:'){
+    downloadGuide.hidden=true;
+    $('offline-description').textContent='Están leyendo la copia guardada. Pueden consultar las fotos y ajustar el presupuesto sin conexión. Para conservar los importes que ven ahora, guarden el PDF.';
+  }else{
+    const guideUrl=new URL(location.href);
+    guideUrl.hash='';
+    downloadGuide.href=guideUrl.href;
+  }
   $('print-plan').addEventListener('click',()=>window.print());
   let printDetails=[];
   window.addEventListener('beforeprint',()=>{
