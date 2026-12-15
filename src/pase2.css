@@ -400,6 +400,17 @@ body input[type=checkbox] { min-height:var(--tap);height:var(--tap);width:var(--
 #inicio #hoteles .hotel-plan-total > p { line-height:1.5; }
 #inicio .hotel-plan-total summary { display:list-item;align-content:center;min-height:44px;margin:.25rem 0;cursor:pointer; }
 #inicio .hotel-plan-total .hotel-calculate { margin-top:auto; }
+#inicio .historic-rooms > div { min-width:0;padding-block:.75rem;border-top:1px solid var(--line); }
+#inicio .old-quebec-stays h3 { margin:.25rem 0 .5rem;font-size:1.25rem;overflow-wrap:anywhere; }
+#inicio .historic-rooms p > a { display:block;width:fit-content; }
+@media screen and (min-width:960px) {
+  #inicio .historic-rooms { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.5rem; }
+  #inicio .historic-rooms > div { display:flex;flex-direction:column;align-items:flex-start; }
+  #inicio .historic-rooms .hotel-calculate { margin-top:auto; }
+}
+@media print {
+  #inicio .historic-rooms > div { break-inside:avoid; }
+}
 @media screen and (min-width:1000px) {
   #inicio .hero-links { column-gap:14px; }
 }
@@ -470,7 +481,7 @@ body input[type=checkbox] { min-height:var(--tap);height:var(--tap);width:var(--
 
 .hotel-city-links { display:flex; flex-wrap:wrap; gap:0 1.4rem; margin:0 0 1rem; }
 .hotel-city-links a, .budget-return { display:inline-flex; align-items:center; min-height:44px; text-underline-offset:3px; }
-.hotel-city-head h3, .hotel-calculate, .ski-calculate { scroll-margin-top:calc(var(--header-height,100px) + 8px); }
+.hotel-city-head h3, #centre-stay, #quebec-viejo-comparacion, .hotel-calculate, .ski-calculate { scroll-margin-top:calc(var(--header-height,100px) + 8px); }
 .budget-return { color:inherit; }
 .budget-return[hidden] { display:none; }
 .hotel-calculate, .ski-calculate {

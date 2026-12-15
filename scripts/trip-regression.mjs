@@ -79,6 +79,7 @@ try {
     ['#amount-ottawa-montreal','101.14'],
   ];
   for(const [selector,amount] of estimates) assert.equal(await page.locator(selector).inputValue(),amount);
+  await page.locator('.royal-continuous').evaluate(el=>el.open=true);
   await page.getByRole('button',{name:'Ver presupuesto con venta mixta'}).click();
   assert.equal(await page.locator('#amount-quebec-hotel').inputValue(),'687.62');
   assert.equal(await page.locator('#amount-ottawa-hotel').inputValue(),'185.50');
@@ -96,6 +97,33 @@ try {
   await page.locator('#amount-quebec-hotel').fill('711.395');
   assert.equal(await page.locator('#exact-total').textContent(),splitTotal);
   assert.match(await dayCost(13),/5,464/);
+  await page.getByRole('link',{name:'Ver tres alternativas en el Viejo Quebec'}).click();
+  const historicStays=page.locator('#alojarse-en-viejo-quebec');
+  const hi=page.getByRole('button',{name:'Ver presupuesto con HI Québec'});
+  await hi.click();
+  assert.equal(await page.locator('#amount-quebec-hotel').inputValue(),'331.13');
+  assert.equal(await page.locator('#amount-ottawa-hotel').inputValue(),'185.50');
+  assert.equal(await page.locator('#hotel-reference').inputValue(),'836.55');
+  assert.match(await page.locator('#centre-stay').innerText(),/1,869\.81/);
+  await page.getByRole('link',{name:'Volver a esta comparación de hospedaje'}).click();
+  assert.ok(await hi.evaluate(el=>el===document.activeElement));
+  assert.equal(await historicStays.evaluate(el=>el.open),true);
+  const historicPrices=[
+    ['intendant','468.28','2,144.11'],
+    ['remparts','497.435','2,202.42'],
+    ['esplanade','616.43','2,440.41'],
+  ];
+  for(const [id,perPerson,tripTotal] of historicPrices){
+    const button=historicStays.locator('#comparar-hotel-'+id);
+    assert.ok((await button.locator('..').innerText()).includes('CAD '+tripTotal));
+    await button.click();
+    assert.equal(await page.locator('#amount-quebec-hotel').inputValue(),perPerson);
+    assert.equal(await page.locator('#amount-ottawa-hotel').inputValue(),'185.50');
+    assert.equal(await page.locator('#hotel-reference').inputValue(),'836.55');
+    assert.equal(await page.locator('#amount-quebec-hotel').evaluate(el=>el.validity.valid),true);
+    await page.getByRole('link',{name:'Volver a esta comparación de hospedaje'}).click();
+    assert.ok(await button.evaluate(el=>el===document.activeElement));
+  }
   await page.getByRole('button',{name:'Ver presupuesto con Le Voyageur'}).click();
   assert.equal(await page.locator('#amount-quebec-hotel').inputValue(),'292.39');
   assert.equal(await page.locator('#amount-ottawa-hotel').inputValue(),'185.50');
@@ -116,20 +144,23 @@ try {
   }
   await insurance.fill('525.86');
   await page.locator('.hero-links a[href="#catarata-o-esqui"]').click();
-  const skiFromMontreal=page.getByRole('button',{name:'Calcular catarata y Tremblant en transporte público'});
+  const skiFromMontreal=page.getByRole('button',{name:'Calcular catarata y Tremblant con la promoción de diciembre'});
   const skiFromQuebec=page.getByRole('button',{name:'Calcular Stoneham en transporte público'});
   await skiFromMontreal.click();
   assert.equal(await page.locator('#ski-destination').inputValue(),'tremblant');
   assert.equal(await page.locator('#option-montmorency').isChecked(),true);
-  assert.equal(await page.locator('#amount-tremblant-tour').inputValue(),'347.165');
-  assert.match(await page.locator('#exact-total').textContent(),/49,333\.47/);
+  assert.equal(await page.locator('#amount-tremblant-tour').inputValue(),'139.35');
+  assert.match(await page.locator('#exact-total').textContent(),/46,028\.06/);
   assert.equal(await page.locator('#budget-summary').evaluate(el=>el===document.activeElement),true);
+  await page.getByRole('button',{name:'Calcular catarata y Tremblant con la tarifa regular'}).click();
+  assert.equal(await page.locator('#amount-tremblant-tour').inputValue(),'257.165');
+  assert.match(await page.locator('#exact-total').textContent(),/47,901\.93/);
   await skiFromQuebec.click();
   assert.equal(await page.locator('#amount-stoneham-tour').inputValue(),'137.725');
   assert.equal(await page.locator('#ski-destination').inputValue(),'stoneham');
   assert.match(await page.locator('#exact-total').textContent(),/45,684\.20/);
   await skiFromMontreal.click();
-  assert.match(await page.locator('#exact-total').textContent(),/49,333\.47/);
+  assert.match(await page.locator('#exact-total').textContent(),/46,028\.06/);
   assert.equal(await page.locator('#hotel-reference').inputValue(),'836.55');
   assert.equal(await insurance.inputValue(),'525.86');
   await page.locator('#reset-budget').click();
@@ -281,6 +312,7 @@ try {
   await textOnly.setContent(html.slice(0,photoStart));
   await textOnly.locator('#tab-15').click();
   assert.equal(await textOnly.locator('#day-15').isVisible(),true);
+  await textOnly.locator('.royal-continuous > summary').click();
   await textOnly.getByRole('button',{name:'Ver presupuesto con venta mixta'}).click();
   assert.match(await textOnly.locator('#exact-total').textContent(),/47,690\.38/);
 } finally {await offline.close();}
