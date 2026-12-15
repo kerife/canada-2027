@@ -121,6 +121,8 @@ try {
   await transferChoices.locator('summary').click();
   for(const [choice, prices, total] of [
     ['autocares',['203.62','103.48','29.985'],'470.55'],
+    ['orleans-promo',['203.62','103.48','39.55'],'489.68'],
+    ['orleans-flex',['203.62','103.48','65.825'],'542.23'],
     ['trenes',['212.52','103.48','101.135'],'621.75']
   ]){
     const button=transferChoices.locator('#calcular-interurbanos-'+choice);

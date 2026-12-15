@@ -311,4 +311,65 @@
   function scheduleBar(){if(!frame)frame=requestAnimationFrame(updateBar);}
   addEventListener('scroll',scheduleBar,{passive:true});addEventListener('resize',scheduleBar);narrow.addEventListener('change',scheduleBar);
   new ResizeObserver(scheduleBar).observe(summary);new ResizeObserver(scheduleBar).observe(bar);scheduleBar();
+
+  const touchLayout=matchMedia('(pointer: coarse)');
+  const readable='h1,h2,h3,h4,h5,p,li,figure,summary,button,input,select,a,.day-header';
+  const isLandscape=()=>innerWidth>innerHeight;
+  let mobileWidth=innerWidth,mobileLandscape=isLandscape(),readingPosition,rotationFrame;
+
+  function readingInset(anchor){
+    const top=header.getBoundingClientRect().bottom;
+    if(getComputedStyle(dock).position!=='sticky')return top;
+    const dockBounds=dock.getBoundingClientRect();
+    const dockCoversTop=anchor?anchor.closest('.print-day'):dockBounds.top<=top+2&&dockBounds.bottom>top;
+    return top+(dockCoversTop?dockBounds.height:0);
+  }
+
+  function rememberReadingPosition(){
+    if(!touchLayout.matches||rotationFrame||innerWidth!==mobileWidth||isLandscape()!==mobileLandscape)return;
+    const inset=readingInset(),barBounds=bar.getBoundingClientRect();
+    const bottom=barBounds.height?barBounds.top:innerHeight;
+    readingPosition=null;
+    // Sample the reading area below the fixed controls. Focus may still be on a previous section.
+    const focused=document.activeElement;
+    if(focused?.matches(readable)&&!header.contains(focused)&&!dock.contains(focused)&&!bar.contains(focused)){
+      const bounds=focused.getBoundingClientRect();
+      if(bounds.top>=inset-1&&bounds.top<=inset+24&&bounds.bottom<=bottom){
+        readingPosition={anchor:focused,offset:bounds.top-inset};
+        return;
+      }
+    }
+    for(const dy of [8,28,52,80]){
+      if(inset+dy>=bottom)break;
+      for(const x of [innerWidth/3,innerWidth*2/3]){
+        const hit=document.elementFromPoint(x,inset+dy);
+        const anchor=hit?.closest('.day-header')||hit?.closest(readable);
+        if(!anchor||header.contains(anchor)||dock.contains(anchor)||bar.contains(anchor))continue;
+        readingPosition={anchor,offset:anchor.getBoundingClientRect().top-inset};
+        return;
+      }
+    }
+  }
+
+  addEventListener('scroll',rememberReadingPosition,{passive:true});
+  addEventListener('toggle',rememberReadingPosition,true);
+  addEventListener('resize',()=>{
+    if(!touchLayout.matches)return;
+    cancelAnimationFrame(rotationFrame);
+    const position=readingPosition;
+    rotationFrame=requestAnimationFrame(()=>{
+      rotationFrame=requestAnimationFrame(()=>{
+        rotationFrame=null;
+        const rotated=innerWidth!==mobileWidth&&isLandscape()!==mobileLandscape;
+        mobileWidth=innerWidth;mobileLandscape=isLandscape();
+        const bounds=position?.anchor.getBoundingClientRect();
+        if(rotated&&bounds?.height){
+          const offset=Math.max(position.offset,16-bounds.height);
+          scrollBy({top:bounds.top-readingInset(position.anchor)-offset,behavior:'instant'});
+        }
+        rememberReadingPosition();
+      });
+    });
+  });
+  rememberReadingPosition();
 })();
