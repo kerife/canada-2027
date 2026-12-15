@@ -98,7 +98,7 @@ body input[type=checkbox] { min-height:var(--tap);height:var(--tap);width:var(--
   #inicio #view-help { position:absolute;width:1px;height:1px;padding:0;margin:-1px;clip-path:inset(50%);overflow:hidden; }
   #inicio #itinerary-views { scroll-margin-top:calc(var(--header-height,72px) + 12px); }
   #inicio .date-tabs { padding-block:var(--space-2);margin:0; }
-  #inicio .date-tabs button { padding:var(--space-1) var(--space-2); }
+  #inicio .date-tabs button { flex-basis:auto;min-width:max-content;padding:var(--space-1) var(--space-2); }
   #inicio .date-tabs button b { font-size:var(--text-title); }
   #inicio .itinerary-info { margin:0 0 var(--space-2);border-bottom:1px solid var(--line); }
   #inicio .itinerary-info>summary { padding:var(--space-2) 0;margin:0; }
@@ -252,16 +252,16 @@ body input[type=checkbox] { min-height:var(--tap);height:var(--tap);width:var(--
   body a,body button,body select,body summary { min-height:0; }
   body input[type=checkbox] { min-height:0;width:12px;height:12px; }
   #inicio p,#inicio li,#inicio dd,#inicio label { font-size:10px;line-height:1.6; }
-  #inicio :is(.fine,.evidence,.option-note,.original-price,.slot-duration,.budget-explanation,.place-highlights,.activity-meta,.mobile-reason,.state-badge) { font-size:9px;line-height:1.6; }
-  #inicio a:not(.button),#inicio .source,#inicio .story-sources .source,#inicio .hotel-body .source { font-size:8px!important;display:inline;min-height:0;padding:0;margin:0; }
+  #inicio :is(.fine,.evidence,.option-note,.original-price,.slot-duration,.budget-explanation,.place-highlights,.activity-meta,.mobile-reason,.state-badge) { font-size:11px;line-height:1.6; }
+  #inicio a:not(.button),#inicio .source,#inicio .story-sources .source,#inicio .hotel-body .source { font-size:11px!important;display:inline;min-height:0;padding:0;margin:0; }
   #inicio summary { margin:0;min-height:0;font-size:10px; }
   #inicio .stop-heading h3 { font-size:20px; }
   #inicio .stop-heading time { font-size:10px; }
   #inicio .stop-subsection { margin:8px 0;padding:0; }
   #inicio .stop-subsection h4 { font-size:14px; }
   #inicio .stop-subsection figure.photo { max-width:180px; }
-  #inicio .photo-credit { height:auto;max-height:none;min-height:0;font-size:8px;line-height:1.5; }
-  #inicio .photo-credit>a { position:static;transform:none;height:auto;min-height:0!important;line-height:1.5;white-space:normal;overflow:visible;display:block!important;font-size:8px!important; }
+  #inicio .photo-credit { height:auto;max-height:none;min-height:0;font-size:11px;line-height:1.5; }
+  #inicio .photo-credit>a { position:static;transform:none;height:auto;min-height:0!important;line-height:1.5;white-space:normal;overflow:visible;display:block!important;font-size:11px!important; }
   #inicio .hero-photo { height:100%; }
   #inicio .hero-photo .photo-credit { inset:auto 8px 8px auto;width:240px;max-width:240px!important;padding:8px!important; }
   #inicio .review-stop { padding-bottom:12px;margin-bottom:12px; }
@@ -273,7 +273,7 @@ body input[type=checkbox] { min-height:var(--tap);height:var(--tap);width:var(--
   #inicio .hotel-card>figure.photo>img { height:auto;aspect-ratio:3/2; }
   #inicio .hotel-card>.note-visual { box-sizing:border-box;aspect-ratio:auto;align-self:start;width:140px;max-width:140px;height:auto;min-height:120px;flex-direction:column;padding:12px;gap:8px; }
   #inicio .hotel-placeholder-copy>p { position:static;min-height:0;background:transparent;font-size:10px; }
-  #inicio .hotel-placeholder-copy>span { font-size:9px; }
+  #inicio .hotel-placeholder-copy>span { font-size:11px; }
   #inicio .hotel-body { padding:12px; }
   #inicio .hotel-preview { display:none; }
   #inicio .hotel-details>summary { padding:3px 0; }
@@ -282,11 +282,11 @@ body input[type=checkbox] { min-height:var(--tap);height:var(--tap);width:var(--
   #inicio .pending-price { font-size:20px; }
   #inicio .summary-card { max-height:none; }
   #inicio .summary-amount { font-size:28px; }
-  #inicio .font-licenses { font-size:8px;max-height:none;overflow:visible; }
-  #inicio .activity-meta dt,#inicio .activity-meta dd,#inicio .eyebrow,#inicio .period { font-size:9px; }
+  #inicio .font-licenses { font-size:11px;max-height:none;overflow:visible; }
+  #inicio .activity-meta dt,#inicio .activity-meta dd,#inicio .eyebrow,#inicio .period { font-size:11px; }
   #inicio .hero-copy>p:not(.hero-brand):not(.eyebrow) { font-size:11px; }
   #inicio .endnote { padding-bottom:0; }
-  .endnote { padding:12px 0;font-size:9px; }
+  .endnote { padding:12px 0;font-size:11px; }
 }
 @media screen and (max-width:650px) {
   :root { --nav-height:97px; }
@@ -394,7 +394,14 @@ body input[type=checkbox] { min-height:var(--tap);height:var(--tap);width:var(--
 
 #inicio #hoteles .hotel-plan-total { margin:0 0 var(--space-4);padding:var(--space-3) var(--space-4);border-left:2px solid var(--accent);background:var(--surface); }
 
-@page { margin:12mm; }
+@page {
+  margin:12mm;
+  @bottom-right {
+    content:"Página " counter(page) " de " counter(pages);
+    font:8pt sans-serif;
+    color:#45433f;
+  }
+}
 
 @media print {
   #inicio section { padding-block:12px; }
@@ -414,7 +421,7 @@ body input[type=checkbox] { min-height:var(--tap);height:var(--tap);width:var(--
   #inicio #recorrido .activity-card>.note-visual { break-inside:avoid;align-self:start; }
   #inicio #recorrido .activity-card>.note-visual { min-height:0;padding:7px; }
   #inicio #recorrido .activity-card>.note-visual p { font-size:12px; }
-  #inicio #recorrido .activity-card>.note-visual span { font-size:8px; }
+  #inicio #recorrido .activity-card>.note-visual span { font-size:11px; }
   #inicio #recorrido .activity-card .stop-heading { break-after:avoid; }
   #inicio #recorrido .activity-card h4 { font-size:15px; }
   #inicio #recorrido .activity-meta { margin:2px 0;padding:2px 0; }
@@ -463,3 +470,41 @@ body input[type=checkbox] { min-height:var(--tap);height:var(--tap);width:var(--
 .hotel-calculate[hidden] { display:none; }
 #budget-summary { scroll-margin-top:var(--header-height,100px); }
 @media print { .hotel-calculate { display:none; } }
+
+.excursion-label { display:none; }
+
+@media screen and (max-height:480px) {
+  #inicio .itinerary-dock { position:static; }
+}
+
+@media screen and (max-width:650px) {
+  #catarata-o-esqui .excursion-table,
+  #catarata-o-esqui .excursion-table tbody { display:block;width:100%;min-width:0; }
+  #catarata-o-esqui .excursion-table thead {
+    position:absolute;
+    width:1px;
+    height:1px;
+    margin:-1px;
+    overflow:hidden;
+    clip-path:inset(50%);
+  }
+  #catarata-o-esqui .excursion-table tbody tr {
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    gap:8px;
+    padding:16px 0;
+    border-bottom:1px solid var(--line);
+  }
+  #catarata-o-esqui .excursion-table tbody :is(th,td) {
+    display:block;
+    width:auto;
+    min-width:0;
+    padding:0;
+    border:0;
+    text-align:left;
+    line-height:1.5;
+  }
+  #catarata-o-esqui .excursion-table tbody th { font: 21px/1.15 var(--serif); }
+  #catarata-o-esqui .excursion-table td { font-size:16px; }
+  #catarata-o-esqui .excursion-label { display:block;font-size:13px;font-weight:600; }
+}

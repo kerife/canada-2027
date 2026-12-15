@@ -39,7 +39,6 @@
     }
     $('view-help').textContent=view==='list'?'Los 13 días seguidos, con actividades y transportes.':'Una fecha a la vez, con fotografías grandes.';
     selectDay(active);
-    $('itinerary-views').scrollIntoView({block:'start'});
   }
   viewButtons.forEach(button=>button.addEventListener('click',()=>setView(button.dataset.itineraryView)));
   $('itinerary-views').hidden=false;

@@ -21,13 +21,17 @@ try {
   ];
   const original=await page.locator('#exact-total').textContent();
   await page.getByRole('button',{name:'Ver presupuesto con venta mixta'}).click();
-  assert.equal(await page.locator('#amount-quebec-hotel').inputValue(),'687.82');
+  assert.equal(await page.locator('#amount-quebec-hotel').inputValue(),'748.31');
   assert.equal(await page.locator('#amount-ottawa-hotel').inputValue(),'185.50');
-  assert.equal(await page.locator('#hotel-scenario').inputValue(),'899.64');
+  assert.equal(await page.locator('#hotel-scenario').inputValue(),'894');
   assert.equal(await page.locator('#budget-summary').evaluate(el=>el===document.activeElement),true);
-  assert.match(await page.locator('#exact-total').textContent(),/47,564.29/);
+  assert.match(await page.locator('#exact-total').textContent(),/48,823.18/);
+  await page.locator('.hotel-split > summary').click();
+  await page.getByRole('button',{name:'Ver presupuesto separando la primera noche'}).click();
+  assert.equal(await page.locator('#amount-quebec-hotel').inputValue(),'786.65');
+  assert.match(await page.locator('#exact-total').textContent(),/49,432.96/);
   await page.getByRole('button',{name:'Ver presupuesto con las tres tarifas de Booking'}).click();
-  assert.match(await page.locator('#exact-total').textContent(),/49,494.70/);
+  assert.match(await page.locator('#exact-total').textContent(),/50,583.83/);
   for(const [selector, amount] of rows) await page.locator(selector).fill(amount);
   const after=await page.locator('#exact-total').textContent();
   const subtotal=text=>Number(text.match(/subtotal (.*?) CAD\/persona/)[1].replaceAll(',',''));
@@ -40,6 +44,19 @@ try {
   await page.locator('#reset-budget').click();
   assert.equal(await page.locator('#exact-total').textContent(),original);
 
+  await page.evaluate(() => { location.hash = '#catarata-o-esqui'; });
+  const comparison = page.locator('#catarata-o-esqui[open]');
+  await comparison.waitFor({state:'visible'});
+  for (const width of [320, 375, 768, 1440]) {
+    await page.setViewportSize({width, height:850});
+    const table = comparison.getByRole('table');
+    assert.equal(await table.getByRole('rowheader').count(), 3);
+    assert.equal(await table.getByRole('columnheader').count(), 3);
+    const scroll = await comparison.locator('.table-scroll').evaluate(el => el.scrollWidth - el.clientWidth);
+    assert.ok(scroll <= 1, 'La comparación debe caber a '+width+' px');
+    assert.equal(await comparison.locator('.excursion-label:visible').count(), width < 650 ? 6 : 0);
+  }
+  await page.setViewportSize({width:390,height:844});
   await page.locator('a[href="#entrada-canada"]').first().click();
   await page.locator('#entrada-canada[open]').waitFor({state:'visible'});
   assert.match(await page.locator('#entrada-canada').innerText(), /25 de febrero de 2027/);
@@ -47,6 +64,12 @@ try {
   for(const [day, term] of [[15,/Montmorency/],[22,/Damas/],[23,/Tremblant/],[24,/Danza Contemporánea/i]]) {
     assert.match(await page.locator('#day-'+day).textContent(),term);
   }
+  await page.setViewportSize({width:667,height:375});
+  const stop = page.locator('#day-23 .activity-card').nth(1);
+  await stop.evaluate(el => el.scrollIntoView({block:'start'}));
+  assert.equal(await page.locator('.itinerary-dock').evaluate(el => getComputedStyle(el).position), 'static');
+  assert.ok(await page.locator('.itinerary-dock').evaluate(el => el.getBoundingClientRect().bottom <= 0));
+  await page.setViewportSize({width:390,height:844});
   const positions=await page.locator('details').evaluateAll(nodes=>nodes.map(el=>el.open));
   await page.evaluate(()=>dispatchEvent(new Event('beforeprint')));
   assert.equal(await page.locator('.print-day:visible').count(),13);
@@ -75,6 +98,6 @@ try {
   await textOnly.locator('#tab-15').click();
   assert.equal(await textOnly.locator('#day-15').isVisible(),true);
   await textOnly.getByRole('button',{name:'Ver presupuesto con venta mixta'}).click();
-  assert.match(await textOnly.locator('#exact-total').textContent(),/47,564.29/);
+  assert.match(await textOnly.locator('#exact-total').textContent(),/48,823.18/);
 } finally {await offline.close();}
 console.log('PASS fechas, hoteles, excursión, divisas, documentos, impresión y uso sin conexión');

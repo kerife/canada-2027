@@ -5,12 +5,6 @@
     const node=document.createElement(tag);node.className=className;node.dataset.editorialUi='';
     if(text)node.textContent=text;return node;
   };
-  const jump=document.querySelector('.hero-jump');
-  jump.addEventListener('click',()=>{
-    const trip=document.getElementById('recorrido');const selected=document.querySelector('[role=tab][aria-selected=true]');
-    const inList=trip.classList.contains('list-view');const target=inList?document.getElementById(selected.getAttribute('aria-controls')):selected;
-    (inList?target:trip).scrollIntoView({block:'start'});target.focus({preventScroll:true});
-  });
   const nav=document.querySelector('.topbar nav');
   const sectionLinks=[...nav.querySelectorAll('a')];
   const sections=sectionLinks.map(a=>document.querySelector(a.getAttribute('href')));
@@ -36,7 +30,6 @@
     else if(active.offsetLeft+active.offsetWidth>strip.scrollLeft+strip.clientWidth)strip.scrollLeft=active.offsetLeft+active.offsetWidth-strip.clientWidth;
   }
   tabs.forEach(tab=>{
-    tab.removeAttribute('aria-label');
     new MutationObserver(updatePosition).observe(tab,{attributes:true,attributeFilter:['aria-selected']});
   });
   updatePosition();

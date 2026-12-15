@@ -126,6 +126,25 @@
   addEventListener('hashchange',revealInformation);revealInformation();
   const stopDetails=[...itinerary.querySelectorAll('.stop-details')];
   const states={day:new Set(),list:new Set()};let view='day',restoring=false,printing=false;
+  const header=document.querySelector('.topbar');
+  const dock=itinerary.querySelector('.itinerary-dock');
+  function showSelectedDay(focusTab=false){
+    const tab=dock.querySelector('[aria-selected=true]');
+    const panel=document.getElementById(tab.getAttribute('aria-controls'));
+    const target=focusTab && view==='day'?tab:panel;
+    const sticky=getComputedStyle(dock).position==='sticky';
+    const anchor=target===tab && !sticky?tab:panel.querySelector('.day-header');
+    const overhang=header.offsetHeight+(sticky?dock.offsetHeight:0)+8;
+    target.focus({preventScroll:true});
+    scrollTo({top:scrollY+anchor.getBoundingClientRect().top-overhang,behavior:'instant'});
+  }
+  document.querySelector('.hero-jump').addEventListener('click',()=>showSelectedDay(true));
+  dock.querySelectorAll('[role=tab]').forEach(tab=>{
+    tab.addEventListener('click',()=>showSelectedDay(true));
+    tab.addEventListener('keydown',event=>{
+      if(['ArrowRight','ArrowLeft','Home','End'].includes(event.key))showSelectedDay(true);
+    });
+  });
   function scrollAgenda(){
     // A sticky toolbar's visual rectangle is not its place in the document.
     const margin=parseFloat(getComputedStyle(heading).marginBottom)||0;
@@ -158,12 +177,11 @@
   document.querySelectorAll('[data-itinerary-view]').forEach(button=>button.addEventListener('click',()=>{
     const next=button.dataset.itineraryView;if(next===view)return;
     remember();view=next;restore();actions.hidden=view!=='list';
-    if(view==='list')scrollAgenda();else itinerary.scrollIntoView({block:'start',behavior:'instant'});
+    showSelectedDay(view==='day');
   }));
   window.addEventListener('beforeprint',()=>{printing=true;});
   // app.js restores its synchronous DOM snapshot; only then remember that state.
   window.addEventListener('afterprint',()=>{remember();setTimeout(()=>{printing=false;},0);});
-  const header=document.querySelector('.topbar');
   new ResizeObserver(()=>document.documentElement.style.setProperty('--header-height',`${Math.ceil(header.getBoundingClientRect().height)}px`)).observe(header);
   document.querySelectorAll('.topbar a[href="#recorrido"]').forEach(link=>link.addEventListener('click',event=>{
     event.preventDefault();history.replaceState(null,'','#recorrido');
