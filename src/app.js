@@ -81,7 +81,7 @@
       row.querySelector('.people').disabled=!selected || isSki || TravelBudget.requiredRoute.some(r=>r.id===id);
     });
     const invalid=rows.find(row=>!row.hidden && row.querySelector('.option-check').checked && row.querySelector('.cost-input') && !row.querySelector('.cost-input').checkValidity());
-    if(invalid){$('input-error').textContent='Revisa el importe de '+invalid.dataset.name+': revisa el rango y los decimales. Para una habitación compartida se admite medio centavo por persona.';$('input-error').hidden=false;return;}
+    if(invalid){$('input-error').textContent='Revisa el importe de '+invalid.dataset.name+': revisa el rango y los decimales. Para habitaciones y paquetes de esquí compartidos se admite medio centavo por persona.';$('input-error').hidden=false;return;}
     if(!$('hotel-scenario').checkValidity()){$('input-error').textContent='Introduce un total de alojamiento válido en CAD para seis noches.';$('input-error').hidden=false;return;}
     if(!train13Input.checkValidity()){$('input-error').textContent='Revisa el importe del tren del 13 para dos en CAD. Usa un importe igual o mayor a cero, con hasta dos decimales.';$('input-error').hidden=false;return;}
     const insuranceInput=$('insurance-total');
@@ -121,7 +121,7 @@
     warning.textContent=partial?'Total parcial: faltan '+result.pending.length+' importes.':'Todos los conceptos seleccionados tienen importe de planificación.';
     $('pending-costs').append(warning);
     if(result.pending.length){const list=document.createElement('ul');result.pending.forEach(name=>{const li=document.createElement('li');li.textContent=name;list.append(li);});$('pending-costs').append(list);}
-    const caption=document.createElement('p');caption.textContent='Este cálculo usa importes de planificación. El tren del 13 se ingresa por pareja y los otros trenes por persona. Quebec y Ottawa se ingresan por persona y por estancia, Montreal por habitación y el esquí por persona con clase, equipo, acceso y traslados.';$('pending-costs').append(caption);
+    const caption=document.createElement('p');caption.textContent='Este cálculo usa importes de planificación. El tren del 13 se ingresa por pareja y los otros trenes por persona. Quebec y Ottawa se ingresan por persona y por estancia, Montreal por habitación y el esquí por persona. El traslado del 23 ya tiene 8 CAD por persona en movilidad. La opción de Tremblant en transporte público descuenta esos 8 del importe que carga.';$('pending-costs').append(caption);
     $('exact-total').innerHTML=`<p class="fine">${partial?'Importe conocido, no total final: ':''}subtotal ${cad(result.subtotal)} CAD/persona + reserva ${cad(result.reserve)} CAD = ${cad(result.totalCAD)} CAD/persona. Cambio base ${baseFx} + ${fxBuffer*100}% de holgura = ${fx} MXN/CAD: ${mx(result.perPerson,2)}/persona y ${mx(result.couple,2)}/pareja.</p>`;
     $('fx-breakdown').textContent='Cambio base '+baseFx+' MXN/CAD; protegido '+fx+' MXN/CAD. Incremento cambiario sobre importe conocido: '+mx(result.fxIncrement,2)+'/persona. Reserva operativa del 10% aplicada una sola vez en CAD.';
     rows.filter(row=>!row.hidden).forEach(row=>{
@@ -155,10 +155,34 @@
     $('budget-live').textContent=partial?'Total parcial: '+result.pending.length+' importes pendientes.':'Escenario '+mx(result.perPerson)+' pesos por persona, '+mx(result.couple)+' por pareja.';
 
   }
-  function halfRoomPrice(roomTotal){
-    const cents=Math.round(Number(roomTotal)*100);
+  function halfCouplePrice(coupleTotal){
+    const cents=Math.round(Number(coupleTotal)*100);
     return (cents/200).toFixed(cents%2===0 ? 2 : 3);
   }
+  const budgetReturn=$('budget-return');
+  function showComparisonBudget(button){
+    renderBudget();
+    const origin='#'+button.id;
+    budgetReturn.href=origin;
+    budgetReturn.textContent=button.classList.contains('hotel-calculate')
+      ? 'Volver a esta comparación de hospedaje' : 'Volver a las excursiones';
+    budgetReturn.hidden=false;
+    history.replaceState(history.state,'',origin);
+    location.hash='budget-summary';
+    $('budget-summary').focus({preventScroll:true});
+    $('budget-summary').scrollIntoView({block:'start'});
+  }
+  function focusComparisonOrigin(){
+    const button=document.getElementById(location.hash.slice(1));
+    if(!button?.matches('.ski-calculate,.hotel-calculate'))return;
+    for(let detail=button.closest('details');detail;detail=detail.parentElement?.closest('details')){
+      detail.open=true;
+    }
+    button.focus({preventScroll:true});
+    button.scrollIntoView({block:'start'});
+  }
+  window.addEventListener('hashchange',focusComparisonOrigin);
+  window.addEventListener('pageshow',focusComparisonOrigin);
   const hotelReference=$('hotel-reference');
   const hotelScenario=$('hotel-scenario');
   document.querySelectorAll('.hotel-calculate').forEach(button=>{
@@ -167,13 +191,28 @@
       quebecHotelSplit=button.hasAttribute('data-quebec-first-night')
         ? [Number(button.dataset.quebecFirstNight),Number(button.dataset.quebecLastThreeNights)]
         : null;
-      quebecHotelInput.value=halfRoomPrice(button.dataset.quebec);
-      $('amount-ottawa-hotel').value=halfRoomPrice(button.dataset.ottawa);
+      quebecHotelInput.value=halfCouplePrice(button.dataset.quebec);
+      $('amount-ottawa-hotel').value=halfCouplePrice(button.dataset.ottawa);
       hotelScenario.value=button.dataset.montreal;
       hotelReference.value=button.dataset.montreal;
-      renderBudget();
-      $('budget-summary').focus();
-      $('budget-summary').scrollIntoView({block:'start'});
+      showComparisonBudget(button);
+    });
+  });
+  document.querySelectorAll('.ski-calculate').forEach(button=>{
+    button.hidden=false;
+    button.addEventListener('click',()=>{
+      const station=button.dataset.station;
+      const {id,day}=TravelBudget.skiOptions[station];
+      const plannedMobility=daily.find(entry=>Number(entry.fecha.slice(-2))===day).local_CAD_pp;
+      skiSelector.value=station;
+      $('amount-'+id).value=halfCouplePrice(Number(button.dataset.couple)-2*plannedMobility);
+      const falls=station==='tremblant';
+      $('option-montmorency').checked=falls;
+      if(falls){
+        $('amount-montmorency').value=$('amount-montmorency').defaultValue;
+        $('option-montmorency').closest('tr').querySelector('.people').value='2';
+      }
+      showComparisonBudget(button);
     });
   });
   quebecHotelInput.addEventListener('input',()=>{quebecHotelSplit=null;});

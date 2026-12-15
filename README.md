@@ -35,7 +35,9 @@ Ver [CREDITS.md](CREDITS.md). Cada imagen tiene su propia atribución y licencia
 
 ## Guía del 13 al 25 de febrero de 2027
 
-Cuatro noches en Quebec, dos en Ottawa y seis en Montreal. La guía compara las habitaciones por estancia completa para dos, indica qué tarifa admite cancelación y conserva la fecha de consulta. El 15 propone el paseo alto de Montmorency sujeto al acceso invernal. La calculadora permite comparar el esquí en Stoneham el 15 con Tremblant el 23. El 22 queda dedicado al aniversario, con una cena anunciada por el festival entre las opciones.
+Cuatro noches en Quebec, dos en Ottawa y seis en Montreal. La sección de hospedaje reúne nueve hoteles y cuatro combinaciones de habitaciones para dos. Muestra el total con impuestos, el canal que ofrece la tarifa y los plazos de cancelación. La consulta del 15 de diciembre situó la combinación Le Voyageur, ByWard Blue Inn y Le Roberval en CAD 1,792.33 para doce noches.
+
+El lunes 15 se propone Montmorency si abre el paseo alto y las aceras permiten caminar. La calculadora compara catarata y Tremblant con una clase en Stoneham y el martes libre en Montreal. La agenda protege el Super Bowl el 14 y el aniversario el 22. Desde la portada se puede abrir la comprobación oficial de las eTA o descargar la guía para usarla sin conexión.
 
 ## Construcción y pruebas
 

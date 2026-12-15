@@ -14,6 +14,8 @@ try {
   assert.deepEqual(await readFile(await download.path()), await readFile('index.html'));
   await page.locator('.hero-links a[href="#hoteles"]').click();
   assert.equal(await page.locator('.hotel-card').count(), 9);
+  assert.equal(await page.locator('#day-25 time[datetime="2027-02-25T15:15:00-06:00"]').count(),1);
+  assert.equal(await page.locator('#day-25 time[datetime="2027-02-25T10:05:00-05:00"]').count(),1);
   assert.match(await page.locator('#hoteles').textContent(), /Royal William/);
   assert.match(await page.locator('#hoteles').textContent(), /Quality Inn/);
   const base=parseFloat(await page.locator('#fx').inputValue());
@@ -100,6 +102,37 @@ try {
   assert.equal(await page.locator('#hotel-reference').inputValue(),'836.55');
   assert.equal(await page.locator('#amount-quebec-hotel').evaluate(el=>el.validity.valid),true);
   assert.match(await page.locator('#exact-total').textContent(),/40,902\.13/);
+  assert.equal(new URL(page.url()).hash,'#budget-summary');
+  await page.goBack();
+  await page.waitForFunction(()=>document.activeElement?.id==='comparar-hotel-economy');
+  await page.locator('#comparar-hotel-economy').click();
+  await page.getByRole('link',{name:'Volver a esta comparación de hospedaje'}).click();
+  await page.waitForFunction(()=>document.activeElement?.id==='comparar-hotel-economy');
+  assert.match(await page.locator('#exact-total').textContent(),/40,902\.13/);
+  for(const [index,city] of ['Quebec','Ottawa','Montreal'].entries()){
+    await page.getByRole('navigation',{name:'Hoteles por ciudad'}).getByRole('link',{name:city}).click();
+    assert.equal(new URL(page.url()).hash,'#hotel-city-'+index);
+    assert.ok(await page.locator('#hotel-city-'+index).evaluate(heading=>heading.getBoundingClientRect().top>=document.querySelector('.topbar').getBoundingClientRect().bottom-1));
+  }
+  await insurance.fill('525.86');
+  await page.locator('.route-list a[href="#catarata-o-esqui"]').click();
+  const skiFromMontreal=page.getByRole('button',{name:'Calcular catarata y Tremblant en transporte público'});
+  const skiFromQuebec=page.getByRole('button',{name:'Calcular Stoneham en transporte público'});
+  await skiFromMontreal.click();
+  assert.equal(await page.locator('#ski-destination').inputValue(),'tremblant');
+  assert.equal(await page.locator('#option-montmorency').isChecked(),true);
+  assert.equal(await page.locator('#amount-tremblant-tour').inputValue(),'347.165');
+  assert.match(await page.locator('#exact-total').textContent(),/49,333\.47/);
+  assert.equal(await page.locator('#budget-summary').evaluate(el=>el===document.activeElement),true);
+  await skiFromQuebec.click();
+  assert.equal(await page.locator('#amount-stoneham-tour').inputValue(),'137.725');
+  assert.equal(await page.locator('#ski-destination').inputValue(),'stoneham');
+  assert.match(await page.locator('#exact-total').textContent(),/45,684\.20/);
+  await skiFromMontreal.click();
+  assert.match(await page.locator('#exact-total').textContent(),/49,333\.47/);
+  assert.equal(await page.locator('#hotel-reference').inputValue(),'836.55');
+  assert.equal(await insurance.inputValue(),'525.86');
+  await page.locator('#reset-budget').click();
   await page.getByRole('button',{name:'Ver presupuesto con las tres tarifas de Booking'}).click();
   assert.match(await page.locator('#exact-total').textContent(),/50,419\.13/);
   for(const [selector, amount] of rows) await page.locator(selector).fill(amount);
@@ -189,6 +222,38 @@ try {
   await readyPhotos(page);
   assert.equal(await page.locator('img').evaluateAll(list=>list.filter(img=>!img.naturalWidth).length),0);
   assert.equal(await page.locator('.print-day:visible').count(),13);
+
+  for(const width of [320,390]){
+    const enlarged=await context.newPage();
+    await enlarged.setViewportSize({width,height:844});
+    await enlarged.goto(pathToFileURL(resolve('index.html')).href);
+    await enlarged.evaluate(async()=>{
+      await document.fonts.ready;
+      document.querySelectorAll('#hoteles details').forEach(detail=>{detail.open=true;});
+      const elements=document.body.querySelectorAll('a,button,summary,li,h1,h2,h3,h4,h5,h6,span,small,p,td,th,div,nav,legend');
+      const sizes=Array.from(elements,el=>{
+        const style=getComputedStyle(el);
+        return {el,font:parseFloat(style.fontSize),line:parseFloat(style.lineHeight)};
+      });
+      for(const {el,font,line} of sizes){
+        el.style.setProperty('font-size',font*2+'px','important');
+        if(Number.isFinite(line))el.style.setProperty('line-height',line*2+'px','important');
+      }
+    });
+    const overflow=await enlarged.evaluate(()=>{
+      const days=[];
+      for(const tab of document.querySelectorAll('.date-tabs [role="tab"]')){
+        tab.click();
+        const extra=document.documentElement.scrollWidth-innerWidth;
+        if(extra>1)days.push([tab.id,extra]);
+      }
+      const names=Array.from(document.querySelectorAll('.hotel-name')).filter(n=>n.scrollWidth>n.clientWidth+1).map(n=>n.textContent);
+      return {days,names};
+    });
+    assert.deepEqual(overflow.days,[],'Los días con texto ampliado deben caber a '+width+' px: '+JSON.stringify(overflow.days));
+    assert.deepEqual(overflow.names,[]);
+    await enlarged.close();
+  }
 
   const staticContext=await offline.newContext({offline:true, javaScriptEnabled:false, viewport:{width:320,height:740}});
   const staticPage=await staticContext.newPage();
