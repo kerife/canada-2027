@@ -80,6 +80,23 @@
   const spanishWalk=$('option-toonie');
   const quebecHotelInput=$('amount-quebec-hotel');
   const train13Input=$('train-13-total');
+  const flightReceipt=$('vuelo-total-mxn');
+  flightReceipt.closest('.flight-entry').hidden=false;
+  function renderExpenses(baseFx){
+    const amounts=document.querySelectorAll('#gastos-del-viaje [data-expense-cad]');
+    let knownCAD=0;
+    for(const cell of amounts){
+      const amount=Number(cell.dataset.expenseCad);
+      cell.textContent='≈ MXN '+cad(amount*baseFx);
+      knownCAD+=amount;
+    }
+    const hasFlight=flightReceipt.value!=='' && flightReceipt.validity.valid;
+    const flightMXN=hasFlight?flightReceipt.valueAsNumber:0;
+    $('vuelo-importe').textContent=!flightReceipt.validity.valid?'Revisar importe':hasFlight?'MXN '+cad(flightMXN):'Por confirmar';
+    $('gastos-tipo-cambio').textContent=cad(baseFx);
+    $('gastos-total-mxn').textContent='≈ MXN '+cad(knownCAD*baseFx+flightMXN);
+    $('gastos-total-cad').textContent=(hasFlight?'≈ CAD ':'CAD ')+cad(knownCAD+flightMXN/baseFx);
+  }
   const clothingInput=$('clothing-total');
   const airport25Select=$('airport-25');
   const skiIds=Object.values(TravelBudget.skiOptions).map(option=>option.id);
@@ -95,6 +112,7 @@
     const baseFx=Number($('fx').value),fxBuffer=Number($('fx-buffer').value);
     const fx=Math.round(baseFx*(1+fxBuffer)*100)/100;
     if(!$('fx').value || !$('fx').checkValidity()){$('input-error').textContent='Introduce un tipo de cambio válido entre 1 y 100 MXN por CAD. Se conserva el último cálculo válido.';$('input-error').hidden=false;return;}
+    renderExpenses(baseFx);
     rows.forEach(row=>{
       const id=row.dataset.id;
       const isSki=skiIds.includes(id);

@@ -6,6 +6,32 @@ import {pathToFileURL} from 'node:url';
 import {chromium} from 'playwright';
 import {open, readyPhotos} from './common.mjs';
 
+async function checkExpenseTable(page) {
+  const section=page.locator('#gastos-del-viaje');
+  const rows=section.locator('tbody tr');
+  assert.equal(await rows.count(),3,'Vuelo, hotel y tren aparecen una vez cada uno');
+  for(const [concept, state, amounts] of [
+    [/Aeroméxico|vuelo/i,/pendiente|por confirmar|sin importe/i,[]],
+    [/Bellevue/i,/reservad/i,['1,494.63','20,581.06']],
+    [/\bVIA\b|\btren\b/i,/pagad/i,['212.52','2,926.40']],
+  ]){
+    const row=rows.filter({hasText:concept});
+    assert.equal(await row.count(),1);
+    assert.ok(await row.isVisible());
+    const text=await row.innerText();
+    assert.match(text,state);
+    for(const amount of amounts) assert.ok(text.includes(amount),amount+' en '+concept);
+  }
+  const totals=await section.innerText();
+  assert.ok(totals.includes('1,707.15') && totals.includes('23,507.46'),
+    'El subtotal sólo agrega los importes íntegros de dos viajeros');
+  const fits=await rows.locator('td, th').evaluateAll(cells=>cells.every(cell=>{
+    const rect=cell.getBoundingClientRect();
+    return rect.left>=-1 && rect.right<=innerWidth+1;
+  }));
+  assert.ok(fits,'Las tres partidas se leen sin desplazar horizontalmente');
+}
+
 const {browser, page, errors}=await open();
 try {
   assert.equal(await page.locator('#download-guide').isVisible(),true);
@@ -76,6 +102,27 @@ try {
   assert.match(await suite.textContent(), /Mews · suite con dormitorio/);
   assert.equal(await page.locator('#amount-quebec-hotel').inputValue(),'747.315');
   const original=await page.locator('#exact-total').textContent();
+  const expenseViewport=page.viewportSize();
+  for(const width of [320,1440]){
+    await page.setViewportSize({width,height:850});
+    await checkExpenseTable(page);
+  }
+  await page.setViewportSize(expenseViewport);
+  const airfare=page.locator('#vuelo-total-mxn');
+  const bookedExpenses=page.locator('#gastos-del-viaje');
+  assert.equal(await airfare.inputValue(),'');
+  await airfare.fill('10000');
+  assert.match(await bookedExpenses.innerText(),/33,507\.46/);
+  assert.equal(await page.locator('#exact-total').textContent(),original);
+  await page.locator('#fx').fill('15');
+  assert.match(await bookedExpenses.innerText(),/35,607\.25/);
+  await page.emulateMedia({media:'print'});
+  assert.match(await bookedExpenses.innerText(),/35,607\.25/);
+  await page.emulateMedia({media:'screen'});
+  await airfare.fill('');
+  await page.locator('#fx').fill(String(base));
+  await checkExpenseTable(page);
+  assert.equal(await page.locator('#exact-total').textContent(),original);
   const subtotal=text=>Number(text.match(/subtotal (.*?) CAD\/persona/)[1].replaceAll(',',''));
   assert.equal(subtotal(original),2571.83);
   const insurance = page.locator('#insurance-total');
@@ -508,6 +555,7 @@ try {
     if(/^https?:/.test(request.url())) staticRequests.push(request.url());
   });
   await staticPage.goto(pathToFileURL(resolve('index.html')).href);
+  await checkExpenseTable(staticPage);
   assert.equal(await staticPage.locator('.print-day:visible').count(),13);
   assert.equal(await staticPage.locator('.static-dates a').count(),13);
   await staticPage.getByText('Cómo nos movemos y qué haremos si cambia el clima',{exact:true}).click();
@@ -556,7 +604,9 @@ try {
   assert.match(await page.locator('#offline-description').innerText(),/copia guardada/);
   assert.equal(await staticPage.locator('#download-guide').isVisible(),false);
   assert.match(await staticPage.locator('.closing').innerText(),/Guardar página/);
+  await staticPage.setViewportSize({width:1440,height:900});
   await staticPage.emulateMedia({media:'print'});
+  await checkExpenseTable(staticPage);
   for(const id of ['montmorency-invierno']){
     const photo=staticPage.locator(`img[data-photo="${id}"]`);
     assert.ok(await photo.isVisible(),`${id}: se conserva al imprimir sin JavaScript`);
