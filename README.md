@@ -31,7 +31,7 @@ Para revertir, recuperar `index.html` de una revisión anterior y guardarlo en u
 
 ## Créditos
 
-Ver [CREDITS.md](CREDITS.md). Las imágenes de terceros conservan sus derechos; no se les atribuye una licencia libre. Las fuentes incluyen sus avisos dentro del HTML.
+Ver [CREDITS.md](CREDITS.md). Cada imagen tiene su propia atribución y licencia, enlazadas en el listado. Las fuentes incluyen sus avisos dentro del HTML.
 
 ## Guía del 13 al 25 de febrero de 2027
 

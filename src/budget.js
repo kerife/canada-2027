@@ -27,12 +27,14 @@
     if (item.id==='ottawa-hotel') return day>=17 && day<=18 ? 1/2 : 0;
     return item.day===day ? 1 : 0;
   }
-  function calculate({fx = 13.77, fxBuffer = .05, montrealHotelTotal = null, mealExtra = 0, items = [], skiDestination = 'tremblant'} = {}) {
+  function calculate({fx = 13.77, fxBuffer = .05, montrealHotelTotal = null, insuranceTotal = 200, mealExtra = 0, items = [], skiDestination = 'tremblant'} = {}) {
     if (!Number.isFinite(fxBuffer) || fxBuffer < 0 || fxBuffer > .08) throw new Error('Holgura inválida');
     if (!Number.isFinite(fx) || fx <= 0 || !Number.isFinite(mealExtra) || mealExtra < 0) throw new Error('Importes inválidos');
     if (montrealHotelTotal !== null && (!Number.isFinite(montrealHotelTotal) || montrealHotelTotal < 0)) throw new Error('Hotel inválido');
-    const categories = {Alojamiento: 0, Comidas: (650 + mealExtra * 13) * 2, Transporte: (120 + localTransportPerPerson) * 2, 'Ropa, seguro y datos': 405 * 2, Experiencias: 0, Aniversario: 0};
+    if (insuranceTotal !== null && (!Number.isFinite(insuranceTotal) || insuranceTotal < 0)) throw new Error('Seguro inválido');
+    const categories = {Alojamiento: 0, Comidas: (650 + mealExtra * 13) * 2, Transporte: (120 + localTransportPerPerson) * 2, 'Ropa, seguro y datos': (260 + 45) * 2 + (insuranceTotal ?? 0), Experiencias: 0, Aniversario: 0};
     const pending = [];
+    if (insuranceTotal === null) pending.push('Seguro de viaje para dos');
     if (montrealHotelTotal === null) pending.push('Alojamiento Montreal · 6 noches');
     else categories.Alojamiento += montrealHotelTotal;
     routeItems(items,skiDestination).filter(i => i.selected).forEach(i => {

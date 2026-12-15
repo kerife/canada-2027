@@ -55,6 +55,7 @@
     else if(button.closest('.overview')) $('recorrido').scrollIntoView({block:'start'});
   }));
   selectDay(0);
+  dateTabs.removeAttribute('data-initializing');
   const rows=Array.from(document.querySelectorAll('.budget-options tbody tr'));
   const skiSelector=$('ski-destination');
   const skiIds=Object.values(TravelBudget.skiOptions).map(option=>option.id);
@@ -78,10 +79,13 @@
     const invalid=rows.find(row=>!row.hidden && row.querySelector('.option-check').checked && row.querySelector('.cost-input') && !row.querySelector('.cost-input').checkValidity());
     if(invalid){$('input-error').textContent='Revisa el importe de '+invalid.dataset.name+': debe ser un número no negativo, con hasta dos decimales.';$('input-error').hidden=false;return;}
     if(!$('hotel-scenario').checkValidity()){$('input-error').textContent='Introduce un total de alojamiento válido en CAD para seis noches.';$('input-error').hidden=false;return;}
+    const insuranceInput=$('insurance-total');
+    if(!insuranceInput.checkValidity()){$('input-error').textContent='Revisa la prima del seguro para dos en CAD. Usa un importe igual o mayor a cero, con hasta dos decimales.';$('input-error').hidden=false;return;}
+    const insuranceTotal=insuranceInput.value===''?null:Number(insuranceInput.value);
     $('input-error').hidden=true;
     const rawItems=collectItems(), items=TravelBudget.routeItems(rawItems,skiDestination), hotelValue=$('hotel-scenario').value;
     const montrealHotelTotal=hotelValue===''?null:Number(hotelValue);
-    const result=TravelBudget.calculate({fx:baseFx,fxBuffer,montrealHotelTotal,items:rawItems,skiDestination});
+    const result=TravelBudget.calculate({fx:baseFx,fxBuffer,montrealHotelTotal,insuranceTotal,items:rawItems,skiDestination});
     const partial=result.isPartial;
     const reserveLabel=partial?'Reserva · 10% sobre importe conocido':'Reserva · 10%';
     $('total-person').textContent=partial?'Total parcial':approx(result.perPerson);
@@ -92,10 +96,10 @@
     const diff=result.daily-3000;
     $('comparison').textContent=partial?'El promedio final queda pendiente hasta cotizar los conceptos seleccionados de la nueva ruta.':'Promedio de '+mx(result.daily)+'/persona/día; '+mx(Math.abs(diff))+(diff>=0?' por encima':' por debajo')+' de la referencia flexible.';
     const quebecHotelAmount=items.find(item=>item.id==='quebec-hotel').amount;
-    const base=[['Quebec · 4 noches',quebecHotelAmount===''||quebecHotelAmount===null?null:Number(quebecHotelAmount)],['Montreal · 6 noches',montrealHotelTotal===null?null:montrealHotelTotal/2],['Comidas · 13 días',650],['Tren Montreal–Quebec · 13 feb',120],['Transporte local · provisión por revisar',147.73],['Ropa, seguro y datos/lavandería',405]];
+    const base=[['Quebec · 4 noches',quebecHotelAmount===''||quebecHotelAmount===null?null:Number(quebecHotelAmount)],['Montreal · 6 noches',montrealHotelTotal===null?null:montrealHotelTotal/2],['Comidas · 13 días',650],['Tren Montreal–Quebec · 13 feb',120],['Transporte local · provisión por revisar',147.73],['Ropa y datos/lavandería',305],['Seguro del viaje',insuranceTotal===null?null:insuranceTotal/2]];
     $('base-costs').innerHTML=base.map(([name,value])=>`<div class="base-row"><span>${name}<small class="original-price">${value===null?'Por cotizar':cad(value)+' CAD / persona'}</small></span><strong>${value===null?'Pendiente':mx(value*fx)}</strong></div>`).join('');
     const names={Alojamiento:'Alojamiento',Comidas:'Comidas',Transporte:'Transporte','Ropa, seguro y datos':'Ropa, seguro y datos',Experiencias:'Experiencias',Aniversario:'Aniversario'};
-    $('category-totals').innerHTML='<p class="fine">Subtotales por persona · MXN</p>'+Object.entries(result.categories).map(([name,value])=>{const unpriced=items.some(i=>i.selected&&i.category===name&&(i.amount===''||i.amount===null));const hotelPending=name==='Alojamiento'&&montrealHotelTotal===null;return `<div class="base-row"><span>${names[name]||name}</span><strong>${unpriced&&value===0?'Por cotizar':mx(value/2*fx)+(unpriced||hotelPending?' + pendiente':'')}</strong></div>`;}).join('')+`<div class="base-row"><span>${reserveLabel}</span><strong>${mx(result.reserve*fx)}</strong></div>`;
+    $('category-totals').innerHTML='<p class="fine">Subtotales por persona · MXN</p>'+Object.entries(result.categories).map(([name,value])=>{const unpriced=(name==='Ropa, seguro y datos'&&insuranceTotal===null)||items.some(i=>i.selected&&i.category===name&&(i.amount===''||i.amount===null));const hotelPending=name==='Alojamiento'&&montrealHotelTotal===null;return `<div class="base-row"><span>${names[name]||name}</span><strong>${unpriced&&value===0?'Por cotizar':mx(value/2*fx)+(unpriced||hotelPending?' + pendiente':'')}</strong></div>`;}).join('')+`<div class="base-row"><span>${reserveLabel}</span><strong>${mx(result.reserve*fx)}</strong></div>`;
     $('pending-costs').replaceChildren();
     const warning=document.createElement('strong');
     warning.textContent=partial?'Total parcial: faltan '+result.pending.length+' importes.':'Todos los conceptos seleccionados tienen importe de planificación.';
@@ -152,10 +156,13 @@
   });
   document.querySelectorAll('#presupuesto input,#presupuesto select').forEach(control=>control.addEventListener('input',renderBudget));
   $('reset-budget').addEventListener('click',()=>{
-    $('fx').value=$('fx').defaultValue;$('fx-buffer').value='.05';hotelScenario.value='';hotelReference.value='';skiSelector.value='tremblant';
+    $('insurance-total').value=$('insurance-total').defaultValue;$('fx').value=$('fx').defaultValue;$('fx-buffer').value='.05';hotelScenario.value='';hotelReference.value='';skiSelector.value='tremblant';
     rows.forEach(row=>{row.querySelector('.option-check').checked=row.dataset.default==='true';row.querySelector('.people').value='2';const input=row.querySelector('.cost-input');if(input)input.value=input.defaultValue;});renderBudget();
   });
   renderBudget();
+  const guideUrl=new URL(window.location.href);
+  guideUrl.hash='';
+  $('download-guide').href=guideUrl.href;
   $('print-plan').addEventListener('click',()=>window.print());
   let printDetails=[];
   window.addEventListener('beforeprint',()=>{

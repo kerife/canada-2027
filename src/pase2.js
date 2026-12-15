@@ -109,6 +109,11 @@
 
   // One presentation owner for disclosure, navigation and known-cost summaries.
   const itinerary=document.getElementById('recorrido');
+  const header=document.querySelector('.topbar');
+  const dock=itinerary.querySelector('.itinerary-dock');
+  function itineraryHeaderOffset(){
+    return header.offsetHeight+(getComputedStyle(dock).position==='sticky'?dock.offsetHeight:0)+8;
+  }
   const heading=itinerary.querySelector('.section-head');
   const info=document.createElement('details');info.className='itinerary-info';
   const infoTitle=document.createElement('summary');infoTitle.dataset.editorialUi='';infoTitle.textContent='Información del itinerario';info.append(infoTitle);
@@ -120,25 +125,31 @@
     if(target && info.contains(target)){
       info.open=true;
       if(target.tagName==='DETAILS') target.open=true;
-      target.scrollIntoView({block:'start'});
+      const summary=target.tagName==='DETAILS'?target.querySelector(':scope>summary'):null;
+      const anchor=summary||target;
+      if(summary)summary.focus({preventScroll:true});
+      scrollTo({top:scrollY+anchor.getBoundingClientRect().top-itineraryHeaderOffset(),behavior:'instant'});
     }
   }
-  addEventListener('hashchange',revealInformation);revealInformation();
+  addEventListener('hashchange',revealInformation);
+  addEventListener('pageshow',revealInformation);
+  document.addEventListener('click',event=>{
+    const link=event.target.closest('a[href^="#"]');
+    if(!link || !location.hash || link.hash!==location.hash || !info.contains(document.getElementById(location.hash.slice(1))))return;
+    event.preventDefault();revealInformation();
+  });
   const stopDetails=[...itinerary.querySelectorAll('.stop-details')];
   const states={day:new Set(),list:new Set()};let view='day',restoring=false,printing=false;
-  const header=document.querySelector('.topbar');
-  const dock=itinerary.querySelector('.itinerary-dock');
   function showSelectedDay(focusTab=false){
     const tab=dock.querySelector('[aria-selected=true]');
     const panel=document.getElementById(tab.getAttribute('aria-controls'));
     const target=focusTab && view==='day'?tab:panel;
     const sticky=getComputedStyle(dock).position==='sticky';
     const anchor=target===tab && !sticky?tab:panel.querySelector('.day-header');
-    const overhang=header.offsetHeight+(sticky?dock.offsetHeight:0)+8;
     target.focus({preventScroll:true});
-    scrollTo({top:scrollY+anchor.getBoundingClientRect().top-overhang,behavior:'instant'});
+    scrollTo({top:scrollY+anchor.getBoundingClientRect().top-itineraryHeaderOffset(),behavior:'instant'});
   }
-  document.querySelector('.hero-jump').addEventListener('click',()=>showSelectedDay(true));
+  document.querySelector('.hero-jump').addEventListener('click',event=>{event.preventDefault();showSelectedDay(true);});
   dock.querySelectorAll('[role=tab]').forEach(tab=>{
     tab.addEventListener('click',()=>showSelectedDay(true));
     tab.addEventListener('keydown',event=>{

@@ -7,6 +7,11 @@ import {open, readyPhotos} from './common.mjs';
 
 const {browser, page, errors}=await open();
 try {
+  const downloadEvent = page.waitForEvent('download');
+  await page.getByRole('link',{name:'Descargar guía HTML'}).click();
+  const download = await downloadEvent;
+  assert.equal(download.suggestedFilename(),'Canada-febrero-2027.html');
+  assert.deepEqual(await readFile(await download.path()), await readFile('index.html'));
   await page.locator('.hero-links a[href="#hoteles"]').click();
   assert.equal(await page.locator('.hotel-card').count(), 7);
   assert.match(await page.locator('#hoteles').textContent(), /Royal William/);
@@ -20,35 +25,67 @@ try {
     ['#hotel-scenario', '900'],
   ];
   const original=await page.locator('#exact-total').textContent();
+  const subtotal=text=>Number(text.match(/subtotal (.*?) CAD\/persona/)[1].replaceAll(',',''));
+  assert.equal(subtotal(original),1675.32);
+  const insurance = page.locator('#insurance-total');
+  await page.getByText('Qué incluyen estas provisiones', {exact:true}).click();
+  await insurance.fill('390.51');
+  assert.equal(subtotal(await page.locator('#exact-total').textContent()),1770.58);
+  await insurance.fill('');
+  assert.equal(subtotal(await page.locator('#exact-total').textContent()),1575.32);
+  assert.match(await page.locator('#pending-costs').textContent(),/Seguro de viaje para dos/);
+  await insurance.fill('0');
+  assert.doesNotMatch(await page.locator('#pending-costs').textContent(),/Seguro de viaje para dos/);
+  await page.locator('#reset-budget').click();
+  assert.equal(await insurance.inputValue(),'200');
+  assert.equal(await page.locator('#exact-total').textContent(),original);
+  const estimates=[
+    ['#amount-carnival','35.31'],
+    ['#amount-remparts','25.29'],
+    ['#amount-quebec-ottawa','103.48'],
+    ['#amount-ottawa-montreal','101.14'],
+  ];
+  for(const [selector,amount] of estimates) assert.equal(await page.locator(selector).inputValue(),amount);
   await page.getByRole('button',{name:'Ver presupuesto con venta mixta'}).click();
   assert.equal(await page.locator('#amount-quebec-hotel').inputValue(),'748.31');
   assert.equal(await page.locator('#amount-ottawa-hotel').inputValue(),'185.50');
-  assert.equal(await page.locator('#hotel-scenario').inputValue(),'894');
+  assert.equal(await page.locator('#hotel-scenario').inputValue(),'899.64');
+  assert.equal(await page.locator('#hotel-reference').inputValue(),'899.64');
   assert.equal(await page.locator('#budget-summary').evaluate(el=>el===document.activeElement),true);
-  assert.match(await page.locator('#exact-total').textContent(),/48,823.18/);
+  assert.match(await page.locator('#exact-total').textContent(),/48,655\.73/);
   await page.locator('.hotel-split > summary').click();
   await page.getByRole('button',{name:'Ver presupuesto separando la primera noche'}).click();
   assert.equal(await page.locator('#amount-quebec-hotel').inputValue(),'786.65');
-  assert.match(await page.locator('#exact-total').textContent(),/49,432.96/);
+  assert.match(await page.locator('#exact-total').textContent(),/49,265\.51/);
   await page.getByRole('button',{name:'Ver presupuesto con las tres tarifas de Booking'}).click();
-  assert.match(await page.locator('#exact-total').textContent(),/50,583.83/);
+  assert.match(await page.locator('#exact-total').textContent(),/50,419\.13/);
   for(const [selector, amount] of rows) await page.locator(selector).fill(amount);
   const after=await page.locator('#exact-total').textContent();
-  const subtotal=text=>Number(text.match(/subtotal (.*?) CAD\/persona/)[1].replaceAll(',',''));
   assert.equal(Math.round((subtotal(after)-subtotal(original))*100),144450);
   assert.match(after, /Importe conocido/);
   const fxText=await page.locator('#fx-breakdown').textContent();
   assert.ok(fxText.includes(String(effective)));
   await page.locator('#option-montmorency').check();
   assert.equal(Math.round((subtotal(await page.locator('#exact-total').textContent())-subtotal(after))*100),1998);
+  await page.locator('#amount-carnival').fill('44.84');
+  assert.equal(Math.round((subtotal(await page.locator('#exact-total').textContent())-subtotal(after))*100),2951);
+  await page.locator('#amount-remparts').fill('10');
+  assert.equal(Math.round((subtotal(await page.locator('#exact-total').textContent())-subtotal(after))*100),1422);
   await page.locator('#reset-budget').click();
   assert.equal(await page.locator('#exact-total').textContent(),original);
+  for(const [selector,amount] of estimates) assert.equal(await page.locator(selector).inputValue(),amount);
 
-  await page.evaluate(() => { location.hash = '#catarata-o-esqui'; });
+  await page.locator('.route-list a[href="#catarata-o-esqui"]').click();
   const comparison = page.locator('#catarata-o-esqui[open]');
   await comparison.waitFor({state:'visible'});
   for (const width of [320, 375, 768, 1440]) {
     await page.setViewportSize({width, height:850});
+    await page.locator('.route-list a[href="#catarata-o-esqui"]').click();
+    assert.ok(await comparison.locator(':scope>summary').evaluate(el=>{
+      const y=el.getBoundingClientRect().top;
+      const dock=document.querySelector('.itinerary-dock');
+      return el===document.activeElement && y>=Math.max(document.querySelector('.topbar').getBoundingClientRect().bottom,dock.getBoundingClientRect().bottom);
+    }), 'La decisión y su foco deben quedar visibles desde la portada en '+width+' px');
     const table = comparison.getByRole('table');
     assert.equal(await table.getByRole('rowheader').count(), 3);
     assert.equal(await table.getByRole('columnheader').count(), 3);
@@ -60,6 +97,9 @@ try {
   await page.locator('a[href="#entrada-canada"]').first().click();
   await page.locator('#entrada-canada[open]').waitFor({state:'visible'});
   assert.match(await page.locator('#entrada-canada').innerText(), /25 de febrero de 2027/);
+  assert.match(await page.locator('#entrada-canada').innerText(), /I received an eTA/);
+  assert.match(await page.locator('#entrada-canada').innerText(), /número de eTA del correo de aprobación/);
+  assert.match(await page.getByRole('link',{name:'Consultar cada eTA en IRCC'}).getAttribute('href'), /eta\/applicationQuery/);
   await page.locator('[data-itinerary-view="list"]').click();
   for(const [day, term] of [[15,/Montmorency/],[22,/Damas/],[23,/Tremblant/],[24,/Danza Contemporánea/i]]) {
     assert.match(await page.locator('#day-'+day).textContent(),term);
@@ -76,6 +116,19 @@ try {
   assert.equal(await page.locator('details:not([open])').count(),0);
   await page.evaluate(()=>dispatchEvent(new Event('afterprint')));
   assert.deepEqual(await page.locator('details').evaluateAll(nodes=>nodes.map(el=>el.open)),positions);
+  await page.getByRole('button',{name:'Ver presupuesto con venta mixta'}).click();
+  for(const field of await page.locator('.cost-input:enabled').all()){
+    if(await field.inputValue()==='')await field.fill('50');
+  }
+  const chart=page.locator('.daily-chart svg');
+  await chart.evaluate(el=>{for(let p=el.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;});
+  for(const width of [320,390,1440]){
+    await page.setViewportSize({width,height:844});
+    const labels=await chart.locator('text').evaluateAll(nodes=>nodes.map(el=>{const box=el.getBoundingClientRect();return {text:el.textContent,x:box.left,right:box.right,height:box.height};}));
+    assert.deepEqual(labels.map(l=>Number(l.text)),Array.from({length:13},(_,i)=>i+13));
+    assert.ok(labels.every((l,i)=>l.height>=12 && (!i || l.x>=labels[i-1].right)), 'Fechas legibles y separadas a '+width+' px');
+    assert.match(await chart.locator('rect title').first().textContent(),/^13 feb · .+ MXN · Tren/);
+  }
   assert.deepEqual(errors,[]);
 } finally {await browser.close();}
 
@@ -93,11 +146,15 @@ try {
   const html=await readFile('index.html','utf8');
   const photoStart=html.indexOf('<script id="photo-data"');
   assert.ok(photoStart>0);
+  const inTransit=await context.newPage();
+  await inTransit.setContent(html.slice(0,html.indexOf('<script>')));
+  assert.equal(await inTransit.locator('.hero-jump').getAttribute('href'),'#recorrido');
+  assert.equal(await inTransit.locator('#tab-15').isVisible(),false,'Las fechas se muestran cuando responden al primer toque');
   const textOnly=await context.newPage();
   await textOnly.setContent(html.slice(0,photoStart));
   await textOnly.locator('#tab-15').click();
   assert.equal(await textOnly.locator('#day-15').isVisible(),true);
   await textOnly.getByRole('button',{name:'Ver presupuesto con venta mixta'}).click();
-  assert.match(await textOnly.locator('#exact-total').textContent(),/48,823.18/);
+  assert.match(await textOnly.locator('#exact-total').textContent(),/48,655\.73/);
 } finally {await offline.close();}
 console.log('PASS fechas, hoteles, excursión, divisas, documentos, impresión y uso sin conexión');

@@ -139,14 +139,18 @@
     if(rows.some(row=>row.cells[1].textContent.includes('parcial'))){chart.replaceChildren(ui('p','fine','La gráfica aparecerá cuando todos los días tengan importe. Consulta los pendientes en la tabla.'));return;}
     const values=rows.map(row=>Number(row.cells[1].textContent.replace(/[^\d.-]/g,'')));
     const max=Math.max(3000,...values);const ns='http://www.w3.org/2000/svg';const svg=document.createElementNS(ns,'svg');
-    svg.setAttribute('viewBox','0 0 680 200');svg.setAttribute('role','img');svg.setAttribute('aria-label','Gasto por día en MXN por persona. Cifras y justificaciones completas en la tabla anterior.');
+    svg.setAttribute('height','200');svg.setAttribute('role','img');svg.setAttribute('aria-label','Gasto por día en MXN por persona. Cifras y justificaciones completas en la tabla anterior.');
+    const step=100/rows.length;
     values.forEach((value,index)=>{
+      const center=(index+.5)*step;
       const bar=document.createElementNS(ns,'rect');const height=value/max*160;
-      Object.entries({x:12+index*51,y:170-height,width:34,height,fill:value>3000?'var(--accent)':'var(--ink)'}).forEach(([k,v])=>bar.setAttribute(k,v));
-      const title=document.createElementNS(ns,'title');title.textContent=rows[index].cells[0].textContent+' · '+rows[index].cells[1].textContent;bar.append(title);svg.append(bar);
-      const label=document.createElementNS(ns,'text');label.setAttribute('x',29+index*51);label.setAttribute('y','193');label.setAttribute('text-anchor','middle');label.textContent=String(index+13);svg.append(label);
+      Object.entries({x:(center-step/3)+'%',y:170-height,width:step*2/3+'%',height,fill:value>3000?'var(--accent)':'var(--ink)'}).forEach(([k,v])=>bar.setAttribute(k,v));
+      const cells=rows[index].cells;
+      const title=document.createElementNS(ns,'title');title.textContent=[cells[0].firstChild.textContent,cells[1].textContent+' MXN',cells[3].textContent].join(' · ');bar.append(title);svg.append(bar);
+      const label=document.createElementNS(ns,'text');label.setAttribute('x',center+'%');label.setAttribute('y','193');label.setAttribute('text-anchor','middle');label.textContent=String(index+13);svg.append(label);
     });
-    const line=document.createElementNS(ns,'path');line.setAttribute('d',`M 8 ${170-3000/max*160} H 675`);line.setAttribute('stroke','var(--ink-muted)');line.setAttribute('stroke-dasharray','4 4');svg.append(line);
+    const line=document.createElementNS(ns,'line');const reference=170-3000/max*160;
+    Object.entries({x1:'1%',x2:'99%',y1:reference,y2:reference,stroke:'var(--ink-muted)','stroke-dasharray':'4 4'}).forEach(([k,v])=>line.setAttribute(k,v));svg.append(line);
     chart.replaceChildren(ui('p','fine','Gasto por día · línea de referencia flexible: $3,000 MXN por persona'),svg);
   }
   new MutationObserver(drawChart).observe(daily,{childList:true});drawChart();

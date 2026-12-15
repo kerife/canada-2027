@@ -24,4 +24,4 @@ El sitio permanece disponible sin mantener encendida la computadora. No utiliza 
 
 Los textos del itinerario, las fechas y las estimaciones mostradas en la página son públicos. No subir carpetas privadas, documentos de vuelos, comprobantes ni datos de acceso al actualizar este repositorio.
 
-Los créditos identifican la procedencia de fotografías de terceros; no constituyen una concesión de derechos de reutilización.
+Los créditos enlazan el original y las condiciones de uso de cada fotografía incorporada a la edición.
