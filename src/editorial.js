@@ -171,4 +171,45 @@
   new MutationObserver(drawChart).observe(daily,{childList:true});drawChart();
   const reveal=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add('is-entered');reveal.unobserve(entry.target);}}),{threshold:.1});
   document.querySelectorAll('.activity-card').forEach(card=>reveal.observe(card));
+
+  // Keep the early native disclosure in place until an in-progress press can activate it.
+  const earlyStopEvents=new AbortController();
+  let earlyStopPress, resumePresentation;
+  function trackEarlyStop(event){
+    if(!event.isTrusted)return;
+    if(event.type==='pointerdown'){
+      if(!event.isPrimary||event.button!==0)return;
+      const summary=event.target.closest?.('.activity-card :is(.place-story,.practical,.companion) > summary');
+      if(summary)earlyStopPress={id:event.pointerId,summary,activated:false};
+      return;
+    }
+    const pressed=earlyStopPress;
+    if(!pressed)return;
+    if(event.type==='click'){
+      if(event.detail>0&&pressed.summary.contains(event.target))pressed.activated=true;
+      return;
+    }
+    if(event.type==='blur'?event.target!==window:event.pointerId!==pressed.id)return;
+    // Click and native disclosure activation follow release within the input turn.
+    requestAnimationFrame(()=>{
+      if(earlyStopPress!==pressed)return;
+      earlyStopPress=null;
+      resumePresentation?.(pressed.activated?pressed.summary:null);
+    });
+  }
+  for(const type of ['pointerdown','pointerup','pointercancel','click','blur']){
+    addEventListener(type,trackEarlyStop,{capture:true,passive:true,signal:earlyStopEvents.signal});
+  }
+  window.deferStopPresentation=resume=>{
+    delete window.deferStopPresentation;
+    if(!earlyStopPress){
+      earlyStopEvents.abort();
+      return false;
+    }
+    resumePresentation=summary=>{
+      earlyStopEvents.abort();
+      resume(summary);
+    };
+    return true;
+  };
 })();

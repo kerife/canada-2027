@@ -1,13 +1,15 @@
 /* Presentation corrections; no budget inputs or formulas are changed. */
-(() => {
+(function enhancePresentation(activatedEarlySummary) {
   'use strict';
+  if(window.deferStopPresentation?.(enhancePresentation))return;
   const dateTabs=document.querySelector('.date-tabs');
   const earlyFocus=document.activeElement;
-  const earlySummary=earlyFocus?.matches('.activity-card details > summary')?earlyFocus:null;
+  const earlySummary=earlyFocus?.matches('.activity-card details > summary')?earlyFocus:
+    (earlyFocus===document.body?activatedEarlySummary:null);
   const selectedTab=dateTabs.querySelector('[aria-selected=true]');
   // The date selector and the previous details may already be in use on a streamed page.
-  const keepEarlyDay=dateTabs.dataset.incomingDay===location.hash&&
-    ('#'+selectedTab.getAttribute('aria-controls')!==location.hash||Boolean(earlySummary));
+  const keepEarlyDay=Boolean(activatedEarlySummary)||(dateTabs.dataset.incomingDay===location.hash&&
+    ('#'+selectedTab.getAttribute('aria-controls')!==location.hash||Boolean(earlySummary)));
   delete dateTabs.dataset.incomingDay;
   const earlyTop=keepEarlyDay?earlySummary?.getBoundingClientRect().top:undefined;
   let replacementSummary;
@@ -189,12 +191,15 @@
   transferChoices.open=false;
   const shareableSections='#hoteles,#presupuesto';
   const hotelCityHeading='.hotel-city-head h3';
-  function isInformationTarget(target){
+  const linkedPlanningTargets=new Set([...document.querySelectorAll('a[href^="#"]')].map(link=>link.hash.slice(1)));
+  function isInformationTarget(target,includeLinked=false){
     return target && (target===transferChoices || target.id==='funciones-con-boleto' ||
-      target.matches(shareableSections) || target.matches(hotelCityHeading) || info.contains(target));
+      target.matches(shareableSections) || target.matches(hotelCityHeading) || info.contains(target) ||
+      (includeLinked && linkedPlanningTargets.has(target.id) &&
+        (target.closest(shareableSections) || target.matches('#aniversario,#recorrido'))));
   }
   const stopOrStay='.day-stay-link,#hi-reservas,#condiciones-hoteles,.stop-details > summary';
-  function revealInformation(){
+  function revealInformation(initialAlignment=false){
     const target=document.getElementById(location.hash.slice(1));
     if(target?.matches('.print-day')){
       dock.querySelector(`[role="tab"][aria-controls="${target.id}"]`).click();
@@ -207,18 +212,18 @@
       target.focus({preventScroll:true});
       const inset=day?itineraryHeaderOffset():header.offsetHeight+8;
       scrollTo({top:scrollY+target.getBoundingClientRect().top-inset,behavior:'instant'});
-    } else if(isInformationTarget(target)){
+    } else if(isInformationTarget(target,initialAlignment===true||document.readyState==='loading')){
       for(let detail=target.closest('details');detail;detail=detail.parentElement.closest('details')) detail.open=true;
       const summary=target.tagName==='DETAILS'?target.querySelector(':scope>summary'):null;
       const anchor=summary||target;
-      if(anchor.matches('a,summary')||anchor.matches(hotelCityHeading))anchor.focus({preventScroll:true});
+      if(anchor.matches('a,summary,h3[tabindex]')||anchor.matches(hotelCityHeading))anchor.focus({preventScroll:true});
       scrollTo({top:scrollY+anchor.getBoundingClientRect().top-header.offsetHeight-8,behavior:'instant'});
     }
   }
   addEventListener('hashchange',revealInformation);
   function currentInformationTarget(){
     const target=document.getElementById(location.hash.slice(1));
-    return (target?.matches('.print-day') || target?.matches(stopOrStay) || isInformationTarget(target)) ? target : null;
+    return (target?.matches('.print-day') || target?.matches(stopOrStay) || isInformationTarget(target,true)) ? target : null;
   }
   const initialDestination=currentInformationTarget();
   let pendingAlignment=keepEarlyDay?null:initialDestination;
@@ -277,7 +282,7 @@
   addEventListener('pageshow',event=>{
     const deferredReading=!event.persisted&&Boolean(readingBeforeLoad);
     if(event.persisted||(!initialDestination&&!currentInformationTarget())||
-       (pendingAlignment&&pendingAlignment===currentInformationTarget()))revealInformation();
+       (pendingAlignment&&pendingAlignment===currentInformationTarget()))revealInformation(true);
     const day=!event.persisted&&pendingAlignment?.matches('.print-day')?pendingAlignment:null;
     if(day||deferredReading){
       // WebKit can still apply the initial fragment after two frames, including after reading has started.
@@ -471,7 +476,7 @@
       });
     });
   });
-  if(pendingAlignment)revealInformation();
+  if(pendingAlignment)revealInformation(true);
   if(keepEarlyDay&&replacementSummary&&earlyTop>=itineraryHeaderOffset()&&earlyTop<innerHeight){
     scrollBy({top:replacementSummary.getBoundingClientRect().top-earlyTop,behavior:'instant'});
     replacementSummary.focus({preventScroll:true});

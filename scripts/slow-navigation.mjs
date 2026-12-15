@@ -16,7 +16,8 @@ const server = createServer((request, response) => {
   response.writeHead(200, {'Content-Type':'text/html; charset=utf-8'});
   if (url.searchParams.has('stages')) {
     response.write(html.slice(0, presentation));
-    sendPresentation = () => response.write(html.slice(presentation, photos));
+    sendPresentation = () => response.write(html.slice(presentation, photos) +
+      '<script>window.presentationBytesDelivered = true;</script>');
   } else {
     response.write(html.slice(0, photos));
   }
@@ -53,6 +54,79 @@ try {
   assert.ok(settled && Math.abs(settled.y - original.y) <= 3,
     `La parada cambió de posición durante la descarga: ${original.y} → ${settled?.y}`);
   await staged.close();
+  // Release a real press after the renderer receives the script that replaces its target.
+  for (const gesture of executablePath ? ['mouse'] : ['mouse', 'touch', 'touchcancel']) {
+    const touch = gesture !== 'mouse';
+    const page = await browser.newPage({
+      viewport: touch ? {width:390,height:844} : {width:1280,height:900},
+      hasTouch:touch, isMobile:touch, reducedMotion:'reduce'
+    });
+    await page.goto(base + '?stages#day-13', {waitUntil:'commit'});
+    const dayTab = page.locator('#tab-14');
+    if (touch) await dayTab.tap();
+    else await dayTab.click();
+    const heldCard = page.locator('#day-14 .activity-card[data-slot="1"]');
+    const summary = heldCard.locator('.place-story > summary');
+    await summary.evaluate(el => el.scrollIntoView({block:'center',behavior:'instant'}));
+    const earlyNode = await summary.elementHandle();
+    const bounds = await summary.boundingBox();
+    assert.ok(bounds && !await summary.evaluate(el => el.parentElement.open));
+    const x = bounds.x + bounds.width / 2;
+    const y = bounds.y + bounds.height / 2;
+    const touchInput = touch && await page.context().newCDPSession(page);
+    if (touchInput) await touchInput.send('Input.dispatchTouchEvent', {
+      type:'touchStart', touchPoints:[{x,y}]
+    });
+    else {
+      await page.mouse.move(x,y);
+      await page.mouse.down();
+    }
+    sendPresentation();
+    sendPresentation = undefined;
+    await page.waitForFunction(() => window.presentationBytesDelivered);
+    if (touch) {
+      sendPhotos();
+      sendPhotos = undefined;
+      await page.waitForLoadState('load');
+    }
+    const remained = await earlyNode.evaluate(el => el.isConnected);
+    if (touchInput) await touchInput.send('Input.dispatchTouchEvent', {
+      type: gesture === 'touchcancel' ? 'touchCancel' : 'touchEnd', touchPoints:[]
+    });
+    else await page.mouse.up();
+    sendPhotos?.();
+    sendPhotos = undefined;
+    const summaryAfter = heldCard.locator('.stop-details > summary');
+    await summaryAfter.waitFor();
+    await page.waitForLoadState('load');
+    assert.ok(remained, `El resumen se reemplazó durante ${gesture}`);
+    assert.equal(await summaryAfter.evaluate(el => el.parentElement.open), gesture !== 'touchcancel');
+    if(gesture !== 'touchcancel') await page.waitForFunction(el => document.activeElement === el,
+      await summaryAfter.elementHandle(), {timeout:3000});
+    assert.equal(await dayTab.getAttribute('aria-selected'), 'true');
+    await page.close();
+  }
+  // A shared link should reach its heading or amount while the photo album is in transit.
+  for (const id of ['centre-stay', 'quebec-viejo-comparacion', 'amount-ottawa-hotel', 'amount-anniversary', 'budget-summary', 'aniversario', 'recorrido']) {
+    const page = await browser.newPage({viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'});
+    await page.goto(base + '#' + id, {waitUntil:'commit'});
+    const targetIsReadable = id => {
+      const target = document.getElementById(id);
+      if (!target) return false;
+      const label = target.matches('aside,section') ? target.querySelector('h2,h3') : target;
+      const rect = label.getBoundingClientRect();
+      const hit = document.elementFromPoint(rect.left + 10, rect.top + 8);
+      return rect.height > 0 && rect.top >= document.querySelector('.topbar').getBoundingClientRect().bottom - 1 &&
+        rect.top < innerHeight - 16 && (label.contains(hit) || hit?.contains(label));
+    };
+    await page.waitForFunction(targetIsReadable, id, {timeout:4000});
+    assert.equal(await page.evaluate(() => document.readyState), 'loading');
+    sendPhotos();
+    sendPhotos = undefined;
+    await page.waitForLoadState('load');
+    await page.waitForFunction(targetIsReadable, id);
+    await page.close();
+  }
   for (const id of ['day-23', 'calendario-reservas', 'catarata-o-esqui', 'funciones-con-boleto', 'hoteles', 'presupuesto']) {
     const page = await browser.newPage({viewport:{width:375,height:812},hasTouch:true,reducedMotion:'reduce'});
     await page.goto(base + '#' + id, {waitUntil:'commit'});
