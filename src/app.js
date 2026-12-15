@@ -215,6 +215,19 @@
       showComparisonBudget(button);
     });
   });
+  document.querySelectorAll('.meal-example').forEach(button=>{
+    button.hidden=false;
+    button.addEventListener('click',()=>{
+      const row=button.closest('tr');
+      const amount=row.querySelector('.cost-input');
+      amount.value=halfCouplePrice(Number(button.dataset.extraCents)/100);
+      row.querySelector('.option-check').checked=true;
+      const people=row.querySelector('.people');
+      people.value='2';
+      people.dispatchEvent(new Event('input',{bubbles:true}));
+      amount.focus({preventScroll:true});
+    });
+  });
   quebecHotelInput.addEventListener('input',()=>{quebecHotelSplit=null;});
   hotelReference.addEventListener('input',()=>{hotelScenario.value=hotelReference.value;});
   hotelScenario.addEventListener('input',()=>{

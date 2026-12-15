@@ -481,10 +481,10 @@ body input[type=checkbox] { min-height:var(--tap);height:var(--tap);width:var(--
 
 .hotel-city-links { display:flex; flex-wrap:wrap; gap:0 1.4rem; margin:0 0 1rem; }
 .hotel-city-links a, .budget-return { display:inline-flex; align-items:center; min-height:44px; text-underline-offset:3px; }
-.hotel-city-head h3, #centre-stay, #quebec-viejo-comparacion, .hotel-calculate, .ski-calculate { scroll-margin-top:calc(var(--header-height,100px) + 8px); }
+.hotel-city-head h3, #centre-stay, #hi-reservas, #quebec-viejo-comparacion, .hotel-calculate, .ski-calculate { scroll-margin-top:calc(var(--header-height,100px) + 8px); }
 .budget-return { color:inherit; }
 .budget-return[hidden] { display:none; }
-.hotel-calculate, .ski-calculate {
+.hotel-calculate, .ski-calculate, .meal-example {
   display:block;
   margin:0.5rem 0;
   padding:0.6rem 0;
@@ -499,7 +499,11 @@ body input[type=checkbox] { min-height:var(--tap);height:var(--tap);width:var(--
   text-underline-offset:3px;
   cursor:pointer;
 }
-.hotel-calculate[hidden], .ski-calculate[hidden] { display:none; }
+.meal-preset { display:flex; flex-wrap:wrap; align-items:center; column-gap:1rem; }
+.meal-preset .meal-example { margin:0; }
+.meal-preset .original-price { margin:0; }
+.hotel-calculate[hidden], .ski-calculate[hidden], .meal-example[hidden] { display:none; }
+#amount-anniversary, #amount-superbowl { scroll-margin-top:calc(var(--header-height,100px) + 12px); }
 @media (forced-colors:active) {
   #inicio .date-tabs [aria-selected=true],
   #inicio .view-switch [aria-pressed=true] {
@@ -509,8 +513,14 @@ body input[type=checkbox] { min-height:var(--tap);height:var(--tap);width:var(--
   }
 }
 #budget-summary { scroll-margin-top:var(--header-height,100px); }
-@media print { .hotel-calculate, .ski-calculate, .budget-return, .hotel-city-links { display:none; } }
+@media print { .hotel-calculate, .ski-calculate, .meal-example, .budget-return, .hotel-city-links { display:none; } }
 
+.day-contingency { margin:0 0 0.75rem; border-bottom:1px solid var(--line); }
+.day-contingency summary, .day-contingency a { align-content:center; min-height:44px; }
+.day-contingency summary { cursor:pointer; font-weight:600; }
+.day-contingency ul { max-width:65ch; padding-left:1.2rem; }
+.day-contingency li + li { margin-top:.5rem; }
+.day-contingency a { display:inline-flex; align-items:center; }
 .excursion-label { display:none; }
 
 @media screen and (max-height:480px) {

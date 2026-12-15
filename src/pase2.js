@@ -147,7 +147,14 @@
   dock.before(info);
   function revealInformation(){
     const target=document.getElementById(location.hash.slice(1));
-    if(target && info.contains(target)){
+    if(target?.matches('.day-stay-link,#hi-reservas')){
+      const day=target.closest('.print-day');
+      if(day?.hidden) document.getElementById(day.getAttribute('aria-labelledby')).click();
+      target.closest('details').open=true;
+      target.focus({preventScroll:true});
+      const inset=day?itineraryHeaderOffset():header.offsetHeight+8;
+      scrollTo({top:scrollY+target.getBoundingClientRect().top-inset,behavior:'instant'});
+    } else if(target && info.contains(target)){
       info.open=true;
       if(target.tagName==='DETAILS') target.open=true;
       const summary=target.tagName==='DETAILS'?target.querySelector(':scope>summary'):null;
@@ -160,6 +167,9 @@
   addEventListener('pageshow',revealInformation);
   document.addEventListener('click',event=>{
     const link=event.target.closest('a[href^="#"]');
+    if(link?.classList.contains('day-stay-link') && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey){
+      history.replaceState(history.state,'','#'+link.id);
+    }
     if(!link || !location.hash || link.hash!==location.hash || !info.contains(document.getElementById(location.hash.slice(1))))return;
     event.preventDefault();revealInformation();
   });
