@@ -19,6 +19,27 @@ try {
   await stayLink.click();
   assert.ok(await page.locator('#hi-reservas').evaluate(el=>el===document.activeElement && el.closest('details').open));
   assert.match(await page.locator('#hi-reservas').innerText(),/viernes 12.*sábado 13/);
+  const datedHotelLinks = [
+    ['HI Québec · 13–17 de febrero', '13', '17'],
+    ['Ver la noche del 13 al 14', '13', '14'],
+    ['Ver las tres noches del 14 al 17', '14', '17'],
+    ['Ver «Lit KING Bed» del 13 al 17', '13', '17'],
+    ['Royal William · condiciones del hotel', '13', '17'],
+    ['Quality Inn · condiciones del hotel', '19', '25'],
+  ];
+  for (const [label, from, until] of datedHotelLinks) {
+    const url = new URL(await page.getByText(label, {exact:true}).getAttribute('href'));
+    assert.equal(url.searchParams.get('checkin'), '2027-02-' + from, label);
+    assert.equal(url.searchParams.get('checkout'), '2027-02-' + until, label);
+    if (url.hostname === 'www.booking.com') {
+      assert.equal(url.hash, '#policies', label);
+      assert.equal(url.searchParams.get('group_adults'), '2', label);
+      assert.equal(url.searchParams.get('selected_currency'), 'CAD', label);
+    } else {
+      assert.equal(url.searchParams.get('adults'), '2', label);
+      assert.equal(url.searchParams.get('currency'), 'cad', label);
+    }
+  }
   await page.goBack();
   await page.waitForFunction(()=>document.activeElement?.id==='consulta-hotel-13');
   assert.ok(await stayLink.evaluate(el=>el.getBoundingClientRect().top>=document.querySelector('.itinerary-dock').getBoundingClientRect().bottom-1));
@@ -86,10 +107,19 @@ try {
   const estimates=[
     ['#amount-carnival','35.31'],
     ['#amount-remparts','25.29'],
+    ['#amount-biodome','25.50'],
     ['#amount-quebec-ottawa','103.48'],
     ['#amount-ottawa-montreal','101.14'],
   ];
   for(const [selector,amount] of estimates) assert.equal(await page.locator(selector).inputValue(),amount);
+  await page.locator('#amount-biodome').fill('28.50');
+  assert.equal(subtotal(await page.locator('#exact-total').textContent()),subtotal(original)+3);
+  await page.locator('#amount-biodome').fill('');
+  await page.locator('.summary-breakdown > summary').click();
+  assert.match(await page.locator('#pending-costs').innerText(),/Biodôme/);
+  await page.locator('.summary-breakdown > summary').click();
+  await page.locator('#reset-budget').click();
+  assert.equal(await page.locator('#exact-total').textContent(),original);
   await page.locator('.royal-continuous').evaluate(el=>el.open=true);
   await page.getByRole('button',{name:'Ver presupuesto con venta mixta'}).click();
   assert.equal(await page.locator('#amount-quebec-hotel').inputValue(),'687.62');
@@ -178,7 +208,7 @@ try {
   const continuousHi=await page.locator('#exact-total').textContent();
   const continuousSaturday=await dayCost(13);
   const splitHi=page.getByRole('button',{name:'Ver HI con la primera noche separada'});
-  if(!await splitHi.isVisible()) await page.getByText('Acceso y opciones si se retrasa el vuelo',{exact:true}).click();
+  if(!await splitHi.isVisible()) await page.getByText('Consultar las habitaciones con HI Québec',{exact:true}).click();
   await splitHi.click();
   assert.equal(await page.locator('#exact-total').textContent(),continuousHi);
   assert.notEqual(await dayCost(13),continuousSaturday);

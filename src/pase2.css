@@ -399,6 +399,12 @@ body input[type=checkbox] { min-height:var(--tap);height:var(--tap);width:var(--
 #inicio #hoteles .hotel-plan-total h3 { margin:0 0 .5rem;font-size:clamp(1.3rem,2vw,1.75rem);overflow-wrap:anywhere; }
 #inicio #hoteles .hotel-plan-total > p { line-height:1.5; }
 #inicio .hotel-plan-total summary { display:list-item;align-content:center;min-height:44px;margin:.25rem 0;cursor:pointer; }
+#inicio .hotel-plans:has(.hotel-plan-total details[open]) { align-items:start; }
+#inicio .hotel-plan-total :is(summary,a) { scroll-margin-top:calc(var(--header-height,100px) + 8px); }
+.stay-booking { list-style:none; padding:0; margin:0 0 1rem; }
+.stay-booking li + li { margin-top:.45rem; }
+.stay-booking a { display:inline-flex; align-items:center; min-height:44px; font-weight:600; }
+.stay-booking span { display:block; }
 #inicio .hotel-plan-total .hotel-calculate { margin-top:auto; }
 #inicio .historic-rooms > div { min-width:0;padding-block:.75rem;border-top:1px solid var(--line); }
 #inicio .old-quebec-stays h3 { margin:.25rem 0 .5rem;font-size:1.25rem;overflow-wrap:anywhere; }
