@@ -275,10 +275,10 @@
     if(target!==currentInformationTarget()||
        (active!==document.body&&active!==focus&&!refocusedFragment)||
        (readingDay&&anchor.closest('.print-day').hidden)||
-       (!readingDay&&Math.abs(scrollY-scroll)<=1))return;
+       (!readingDay&&Math.abs(scrollY-scroll)<=1&&(!focus||active===focus)))return;
     scrollBy({top:anchor.getBoundingClientRect().top-top,behavior:'instant'});
     const box=focus?.getBoundingClientRect();
-    if(box?.height&&box.top>=header.offsetHeight&&box.bottom<=innerHeight)focus.focus({preventScroll:true});
+    if(box?.height&&box.top<innerHeight&&box.bottom>header.offsetHeight)focus.focus({preventScroll:true});
   }
   function stopTrackingInitialInput(){
     readingBeforeLoad=null;

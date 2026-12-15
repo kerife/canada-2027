@@ -109,7 +109,7 @@ for(const [engine,type] of engines){
    const arrival=page.locator('#day-13 .day-contingency');
    await arrival.locator('summary').click();
    await arrival.getByRole('link').click();
-   assert.equal(await page.evaluate(()=>document.activeElement.id),'hi-reservas');
+   assert.equal(await page.evaluate(()=>document.activeElement.id),'condiciones-hoteles');
    await page.goBack();
    await page.waitForFunction(()=>document.activeElement.id==='consulta-hotel-13');
 

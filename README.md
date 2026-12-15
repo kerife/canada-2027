@@ -4,7 +4,7 @@ Itinerario visual de Quebec, Ottawa, Mont-Tremblant y Montreal para febrero de 2
 
 **Sitio:** https://kerife.github.io/canada-2027/
 
-Consultamos las tarifas de hospedaje el 15 de diciembre de 2026 para dos adultos en las fechas del viaje. Los hoteles confirman precio y disponibilidad al reservar. Los horarios de invierno y la apertura de los senderos se revisan antes de salir.
+El Hôtel Château Bellevue está reservado del 13 al 17 de febrero de 2027 para dos adultos. El total de las cuatro noches es CAD 1,494.63 con impuestos. Las dos noches de Ottawa y las seis de Montreal siguen pendientes. Los horarios de invierno y la apertura de los senderos se revisan antes de salir.
 
 ## Uso
 

@@ -172,7 +172,8 @@
       const day=Number(d.fecha.slice(-2));
       const trainPerPerson=day===13?(train13Total??0)/2:(d.tren_CAD_pp??0);
       const localPerPerson=day===25?airport25.total/2:d.local_CAD_pp;
-      let amount=(d.hotel_CAD_pp??0)+d.comidas_CAD_pp+trainPerPerson+localPerPerson;
+      // Lodging comes from the selected room, allocated to its nights below.
+      let amount=d.comidas_CAD_pp+trainPerPerson+localPerPerson;
       let dayPending=(day===13&&train13Total===null)||(day>=19&&day<=24&&montrealHotelTotal===null);
       if(day>=19&&day<=24&&montrealHotelTotal!==null)amount+=montrealHotelTotal/2/6;
       selected.forEach(i=>{
