@@ -709,9 +709,6 @@ body input[type=checkbox] { min-height:var(--tap);height:var(--tap);width:var(--
 #inicio .expense-ledger small { display:block; font-size:.875em; font-weight:400; line-height:1.4; }
 .expense-ledger tfoot { background:#eef1e9; }
 .expense-ledger p { max-width:74ch; margin:.9em 0; }
-.expense-ledger .flight-entry:not([hidden]) { display:grid; gap:.3rem; justify-items:start; margin:1rem 0; }
-.expense-ledger input { max-width:100%; width:12em; min-height:44px; padding:.4em .6em; font:inherit; }
 @media print {
   #inicio .expense-ledger { break-inside:avoid; margin:0 0 12pt; }
-  #inicio .expense-ledger .flight-entry { display:none; }
 }

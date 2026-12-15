@@ -11,7 +11,7 @@ async function checkExpenseTable(page) {
   const rows=section.locator('tbody tr');
   assert.equal(await rows.count(),3,'Vuelo, hotel y tren aparecen una vez cada uno');
   for(const [concept, state, amounts] of [
-    [/Aeroméxico|vuelo/i,/pendiente|por confirmar|sin importe/i,[]],
+    [/Aeroméxico|vuelo/i,/pagado/i,['4,774.00','2×1']],
     [/Bellevue/i,/reservad/i,['1,494.63','20,581.06']],
     [/\bVIA\b|\btren\b/i,/pagad/i,['212.52','2,926.40']],
   ]){
@@ -23,7 +23,7 @@ async function checkExpenseTable(page) {
     for(const amount of amounts) assert.ok(text.includes(amount),amount+' en '+concept);
   }
   const totals=await section.innerText();
-  assert.ok(totals.includes('1,707.15') && totals.includes('23,507.46'),
+  assert.ok(totals.includes('2,053.85') && totals.includes('28,281.46'),
     'El subtotal sólo agrega los importes íntegros de dos viajeros');
   const fits=await rows.locator('td, th').evaluateAll(cells=>cells.every(cell=>{
     const rect=cell.getBoundingClientRect();
@@ -108,18 +108,13 @@ try {
     await checkExpenseTable(page);
   }
   await page.setViewportSize(expenseViewport);
-  const airfare=page.locator('#vuelo-total-mxn');
+  assert.equal(await page.locator('#vuelo-total-mxn').count(),0);
   const bookedExpenses=page.locator('#gastos-del-viaje');
-  assert.equal(await airfare.inputValue(),'');
-  await airfare.fill('10000');
-  assert.match(await bookedExpenses.innerText(),/33,507\.46/);
-  assert.equal(await page.locator('#exact-total').textContent(),original);
   await page.locator('#fx').fill('15');
-  assert.match(await bookedExpenses.innerText(),/35,607\.25/);
+  assert.match(await bookedExpenses.innerText(),/30,381\.25/);
   await page.emulateMedia({media:'print'});
-  assert.match(await bookedExpenses.innerText(),/35,607\.25/);
+  assert.match(await bookedExpenses.innerText(),/30,381\.25/);
   await page.emulateMedia({media:'screen'});
-  await airfare.fill('');
   await page.locator('#fx').fill(String(base));
   await checkExpenseTable(page);
   assert.equal(await page.locator('#exact-total').textContent(),original);
