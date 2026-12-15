@@ -238,6 +238,9 @@
   function rememberNewDestination(){pendingAlignment=currentInformationTarget();readingBeforeLoad=null;}
   initialInputEvents.forEach(type=>addEventListener(type,markInitialLinkUsed,{capture:true,passive:true}));
   addEventListener('hashchange',rememberNewDestination);
+  function stayPlanForHeading(target){
+    return target.matches('h3')?target.closest('.hotel-plan-total'):null;
+  }
   function captureReading(){
     if(document.readyState!=='interactive')return;
     document.removeEventListener('readystatechange',captureReading);
@@ -251,12 +254,13 @@
       }
       return;
     }
-    const section=target.matches(shareableSections);
-    const hasFocus=target.contains(focus);
-    if(!section&&!target.matches('details'))return;
+    const stayPlan=stayPlanForHeading(target);
+    const region=stayPlan||target;
+    const hasFocus=region.contains(focus);
+    if(!stayPlan&&!target.matches(shareableSections)&&!target.matches('details'))return;
     if(!hasFocus&&focus!==document.body)return;
     const element=document.elementFromPoint(innerWidth/2,header.getBoundingClientRect().bottom+24);
-    if(!target.contains(element))return;
+    if(!region.contains(element))return;
     const anchor=element.closest('summary,tr,li,p')||element;
     readingBeforeLoad={target,focus:hasFocus?focus:null,anchor,top:anchor.getBoundingClientRect().top,scroll:scrollY};
   }
@@ -266,8 +270,10 @@
     const {target,focus,anchor,top,scroll}=readingBeforeLoad;
     const readingDay=target.matches('.print-day');
     const active=document.activeElement;
+    // Finishing the load can focus the original fragment before returning to the saved position.
+    const refocusedFragment=active===target&&(readingDay||stayPlanForHeading(target));
     if(target!==currentInformationTarget()||
-       (active!==document.body&&active!==focus&&!(readingDay&&active===target))||
+       (active!==document.body&&active!==focus&&!refocusedFragment)||
        (readingDay&&anchor.closest('.print-day').hidden)||
        (!readingDay&&Math.abs(scrollY-scroll)<=1))return;
     scrollBy({top:anchor.getBoundingClientRect().top-top,behavior:'instant'});

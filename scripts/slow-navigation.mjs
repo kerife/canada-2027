@@ -127,6 +127,42 @@ try {
     await page.waitForFunction(targetIsReadable, id);
     await page.close();
   }
+  for (const [entrance, room] of [['centre-stay', 1], ['centre-stay', 2], ['hoteles', 2]]) {
+    const context = await browser.newContext({
+      viewport:{width:320,height:640}, hasTouch:true, isMobile:true, reducedMotion:'reduce'
+    });
+    await context.route('https://**/*', route => route.fulfill({
+      contentType:'text/html', body:'<title>Proveedor de prueba</title><p>Consulta de habitación</p>'
+    }));
+    const page = await context.newPage();
+    await page.goto(base + '#' + entrance, {waitUntil:'commit'});
+    await page.locator('.stop-details').first().waitFor({state:'attached'});
+    const hotel = page.locator('article[aria-labelledby="centre-stay"]');
+    await hotel.locator(':scope > details > summary').tap();
+    const link = hotel.locator('.stay-booking > li > a:first-child').nth(room);
+    await link.evaluate(el => el.scrollIntoView({block:'center',behavior:'instant'}));
+    const before = await link.boundingBox();
+    assert.ok(before && await page.evaluate(() => document.readyState) === 'loading');
+    const [provider] = await Promise.all([context.waitForEvent('page'), link.tap()]);
+    await provider.waitForLoadState('domcontentloaded');
+    sendPhotos();
+    sendPhotos = undefined;
+    await page.waitForLoadState('load');
+    await provider.close();
+    await page.bringToFront();
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve)))));
+    const after = await link.boundingBox();
+    assert.ok(after && Math.abs(after.y - before.y) <= 3,
+      `El enlace de alojamiento cambió de posición al volver a #${entrance}: ${before.y} → ${after?.y}`);
+    assert.ok(await link.evaluate(el => {
+      const box = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+      return el.closest('details').open && box.bottom <= innerHeight && el.contains(hit);
+    }));
+    assert.equal(new URL(page.url()).hash, '#' + entrance);
+    await context.close();
+  }
   for (const id of ['day-23', 'calendario-reservas', 'catarata-o-esqui', 'funciones-con-boleto', 'hoteles', 'presupuesto']) {
     const page = await browser.newPage({viewport:{width:375,height:812},hasTouch:true,reducedMotion:'reduce'});
     await page.goto(base + '#' + id, {waitUntil:'commit'});
