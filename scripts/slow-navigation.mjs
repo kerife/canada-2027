@@ -107,7 +107,7 @@ try {
     await page.close();
   }
   // A shared link should reach its heading or amount while the photo album is in transit.
-  for (const id of ['centre-stay', 'quebec-viejo-comparacion', 'amount-ottawa-hotel', 'amount-anniversary', 'budget-summary', 'aniversario', 'recorrido']) {
+  for (const id of ['centre-stay', 'amount-ottawa-hotel', 'amount-anniversary', 'budget-summary', 'aniversario', 'recorrido']) {
     const page = await browser.newPage({viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'});
     await page.goto(base + '#' + id, {waitUntil:'commit'});
     const targetIsReadable = id => {
@@ -119,7 +119,7 @@ try {
       return rect.height > 0 && rect.top >= document.querySelector('.topbar').getBoundingClientRect().bottom - 1 &&
         rect.top < innerHeight - 16 && (label.contains(hit) || hit?.contains(label));
     };
-    await page.waitForFunction(targetIsReadable, id, {timeout:4000});
+    await page.waitForFunction(targetIsReadable, id, {timeout:4000}).catch(error => { throw new Error('Destino '+id, {cause:error}); });
     assert.equal(await page.evaluate(() => document.readyState), 'loading');
     sendPhotos();
     sendPhotos = undefined;
@@ -127,7 +127,7 @@ try {
     await page.waitForFunction(targetIsReadable, id);
     await page.close();
   }
-  for (const [entrance, room] of [['centre-stay', 1], ['centre-stay', 2], ['hoteles', 2]]) {
+  for (const [entrance, room] of [['centre-stay', 0], ['centre-stay', 1], ['hoteles', 1]]) {
     const context = await browser.newContext({
       viewport:{width:320,height:640}, hasTouch:true, isMobile:true, reducedMotion:'reduce'
     });

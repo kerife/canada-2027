@@ -82,7 +82,6 @@
   const train13Input=$('train-13-total');
   const clothingInput=$('clothing-total');
   const airport25Select=$('airport-25');
-  let quebecHotelSplit=null;
   const skiIds=Object.values(TravelBudget.skiOptions).map(option=>option.id);
   function collectItems(){return rows.map(row=>({name:row.dataset.name,category:row.dataset.category,amount:row.querySelector('.cost-input')?.value ?? Number(row.dataset.amount),people:Number(row.querySelector('.people').value),selected:row.querySelector('.option-check').checked,day:Number(row.dataset.day),id:row.dataset.id}));}
   function renderBudget(){
@@ -123,9 +122,6 @@
     const selectedLodging=$('selected-lodging');
     const allRooms=quebecHotelInput.value!=='' && $('amount-ottawa-hotel').value!=='' && montrealHotelTotal!==null;
     selectedLodging.textContent=allRooms?'Incluye CAD '+cad(result.categories.Alojamiento)+' de hospedaje por las 12 noches para dos.':'';
-    if(allRooms && quebecHotelSplit){
-      selectedLodging.textContent+=' La noche del 13 se calcula por separado en CAD '+cad(quebecHotelSplit[0])+'.';
-    }
     selectedLodging.hidden=!allRooms;
     const {airport25,urbanPerPerson}=result.transport;
     const partial=result.isPartial;
@@ -177,7 +173,7 @@
       let dayPending=(day===13&&train13Total===null)||(day>=19&&day<=24&&montrealHotelTotal===null);
       if(day>=19&&day<=24&&montrealHotelTotal!==null)amount+=montrealHotelTotal/2/6;
       selected.forEach(i=>{
-        const allocation=TravelBudget.itemAllocation(i,day,quebecHotelSplit);
+        const allocation=TravelBudget.itemAllocation(i,day);
         if(!allocation)return;
         if(!priced(i)){dayPending=true;return;}
         amount+=Number(i.amount)*i.people/2*allocation;
@@ -189,7 +185,6 @@
         if(day===15)reason='Quebec · Parlamento y casco histórico';
         if(day===16)reason='Montmorency, museo y hockey';
       }
-      if(quebecHotelSplit&&day>=13&&day<=16)reason+=day===13?' · Primera noche separada':' · Hotel prorrateado';
       const dailyPrice=dayPending?`Total parcial<small class="original-price">${mx(total)} ya incluidos</small>`:mx(total);
       const dailyExcess=excess>0?(dayPending?'<span class="visually-hidden">Al menos </span><span aria-hidden="true">≥ </span>':'+')+mx(excess):'—';
       return `<tr class="${excess>0?'over':''}"><th scope="row">${day} feb<span class="mobile-reason">${reason}</span></th><td>${dailyPrice}</td><td>${dailyExcess}</td><td>${reason}${dayPending?' · importes pendientes':''}</td></tr>`;
@@ -230,9 +225,6 @@
   document.querySelectorAll('.hotel-calculate').forEach(button=>{
     button.hidden=false;
     button.addEventListener('click',()=>{
-      quebecHotelSplit=button.hasAttribute('data-quebec-first-night')
-        ? [Number(button.dataset.quebecFirstNight),Number(button.dataset.quebecLastThreeNights)]
-        : null;
       quebecHotelInput.value=halfCouplePrice(button.dataset.quebec);
       $('amount-ottawa-hotel').value=halfCouplePrice(button.dataset.ottawa);
       hotelScenario.value=button.dataset.montreal;
@@ -279,7 +271,6 @@
       amount.focus({preventScroll:true});
     });
   });
-  quebecHotelInput.addEventListener('input',()=>{quebecHotelSplit=null;});
   hotelReference.addEventListener('input',()=>{hotelScenario.value=hotelReference.value;});
   hotelScenario.addEventListener('input',()=>{
     if(hotelScenario.value!==hotelReference.value)hotelReference.value='';
@@ -300,7 +291,6 @@
     rememberBudget();
   }));
   $('reset-budget').addEventListener('click',()=>{
-    quebecHotelSplit=null;
     fallsDate.value='15';
     $('insurance-total').value=$('insurance-total').defaultValue;$('fx').value=$('fx').defaultValue;$('fx-buffer').value='.05';hotelScenario.value='';hotelReference.value='';skiSelector.value='tremblant';
     clothingInput.value=clothingInput.defaultValue;
@@ -318,7 +308,7 @@
     const values = Object.fromEntries(budgetControls.map(field => [
       field.id, field.type === 'checkbox' ? field.checked : field.value
     ]));
-    const budget = {values, quebecHotelSplit};
+    const budget = {values, confirmedStay: 'bellevue'};
     if (!budgetReturn.hidden) budget.origin = [budgetReturn.hash.slice(1), budgetReturn.textContent];
     try { sessionStorage.setItem(budgetKey, JSON.stringify(budget)); } catch { /* Almacenamiento deshabilitado. */ }
   }
@@ -337,7 +327,7 @@
           if (field.type === 'checkbox') field.checked = saved.values[field.id];
           else field.value = saved.values[field.id];
         }
-        quebecHotelSplit = saved.quebecHotelSplit;
+        if (saved.confirmedStay !== 'bellevue') quebecHotelInput.value = quebecHotelInput.defaultValue;
         const origin = saved.origin && $(saved.origin[0]);
         if (origin?.matches('.hotel-calculate,.ski-calculate,.transfer-calculate')) {
           budgetReturn.href = '#' + origin.id;

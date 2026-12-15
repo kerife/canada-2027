@@ -113,11 +113,11 @@ for(const [engine,type] of engines){
    await page.goBack();
    await page.waitForFunction(()=>document.activeElement.id==='consulta-hotel-13');
 
-   const economy=page.getByRole('button',{name:'Ver presupuesto con Le Voyageur',exact:true});
+   const economy=page.getByRole('button',{name:'Calcular con ByWard y Le Roberval',exact:true});
    await economy.click();
    assert.equal(new URL(page.url()).hash,'#budget-summary');
    await page.goBack();
-   await page.waitForFunction(()=>document.activeElement.id==='comparar-hotel-economy');
+   await page.waitForFunction(()=>document.activeElement.id==='comparar-hotel-bellevue');
    assert.equal(await page.locator('#hotel-reference').inputValue(),'836.55');
    await page.getByText('Cómo nos movemos y qué haremos si cambia el clima',{exact:true}).click();
    const arrivals=page.getByRole('heading',{name:'Al salir de aduana en YUL',exact:true});

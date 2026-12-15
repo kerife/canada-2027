@@ -73,7 +73,7 @@ for (const width of [320, 375, 1440]) {
     await shortcut.click();
     assert.equal(await page.locator('#option-symbio').isChecked(), true);
     assert.equal(await page.locator('#people-nikamu').inputValue(), '1');
-    const split = page.locator('#comparar-hotel-hi-split');
+    const split = page.locator('#comparar-hotel-bellevue');
     for (const parent of await split.locator('xpath=ancestor::details').all()) {
       if (!await parent.evaluate(element => element.open)) await parent.locator(':scope > summary').click();
     }
@@ -86,12 +86,12 @@ for (const width of [320, 375, 1440]) {
       if (action === 'recargar') await page.reload();
       await page.waitForFunction(() =>
         document.querySelector('#people-nikamu')?.value === '1' &&
-        document.querySelector('#selected-lodging')?.textContent.includes('noche del 13 se calcula por separado')
+        document.querySelector('#selected-lodging')?.textContent.includes('2,702.18')
       );
       assert.equal(await page.locator('#option-symbio').isChecked(), true);
       assert.equal(await page.locator('#amount-symbio').inputValue(), '');
       assert.match(await page.locator('#pending-costs').textContent(), /Symbio/);
-      assert.equal(await page.locator('#budget-return').getAttribute('href'), '#comparar-hotel-hi-split');
+      assert.equal(await page.locator('#budget-return').getAttribute('href'), '#comparar-hotel-bellevue');
       assert.equal(await subtotalCents(page), splitTotal, action);
       assert.deepEqual(await dailyAmounts(page), splitDays, action);
     }

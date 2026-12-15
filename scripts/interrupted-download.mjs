@@ -45,7 +45,7 @@ try {
     closeInterruptedResponse()
   ]);
 
-  const hotel = page.getByRole('button', {name:'Ver presupuesto con HI Québec'});
+  const hotel = page.getByRole('button', {name:'Calcular con ByWard y Le Roberval'});
   const amount = page.locator('#amount-quebec-hotel');
   const exchange = page.locator('#fx');
   const exact = page.locator('#exact-total');
@@ -72,7 +72,7 @@ try {
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() =>
     requestAnimationFrame(() => requestAnimationFrame(resolve)))));
   assert.equal(page.url(), currentAddress);
-  assert.equal(await amount.inputValue(), hotelAmount, 'HI must survive reloading the interrupted document');
+  assert.equal(await amount.inputValue(), hotelAmount, 'Confirmed lodging must survive reloading the interrupted document');
   assert.equal(await exchange.inputValue(), editedExchange, 'An edited field must also survive the interruption');
   assert.equal(await exact.textContent(), editedTotal);
   assert.ok(await page.locator('img[data-photo][src]').count() > 0);

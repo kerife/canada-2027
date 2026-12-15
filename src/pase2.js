@@ -198,7 +198,7 @@
       (includeLinked && linkedPlanningTargets.has(target.id) &&
         (target.closest(shareableSections) || target.matches('#aniversario,#recorrido'))));
   }
-  const stopOrStay='.day-stay-link,#hi-reservas,#condiciones-hoteles,.stop-details > summary';
+  const stopOrStay='.day-stay-link,#condiciones-hoteles,.stop-details > summary';
   function revealInformation(initialAlignment=false){
     const target=document.getElementById(location.hash.slice(1));
     if(target?.matches('.print-day')){
