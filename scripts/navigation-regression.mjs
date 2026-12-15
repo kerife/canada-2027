@@ -119,6 +119,19 @@ for(const [engine,type] of engines){
    await page.goBack();
    await page.waitForFunction(()=>document.activeElement.id==='comparar-hotel-economy');
    assert.equal(await page.locator('#hotel-reference').inputValue(),'836.55');
+   await page.getByText('Cómo nos movemos y qué haremos si cambia el clima',{exact:true}).click();
+   const arrivals=page.getByRole('heading',{name:'Al salir de aduana en YUL',exact:true});
+   assert.ok(await arrivals.evaluate(title=>{
+     const header=document.querySelector('.topbar');
+     scrollBy(0,title.getBoundingClientRect().top-header.offsetHeight-10);
+     const rect=title.getBoundingClientRect();
+     return title.contains(document.elementFromPoint(rect.left+15,rect.top+12));
+   }), engine+' '+width+' deja de fijar las fechas al llegar a los transportes');
+   await page.getByRole('link',{name:'Comparar los boletos en el presupuesto'}).click();
+   const transferHeading=page.locator('#billetes-interurbanos > summary');
+   await page.waitForFunction(()=>document.getElementById('billetes-interurbanos').open);
+   assert.ok(await transferHeading.evaluate(el=>el===document.activeElement && el.getBoundingClientRect().top >= document.querySelector('.topbar').getBoundingClientRect().bottom));
+   assert.ok(await page.locator('#calcular-interurbanos-autocares').isVisible());
    results.push({engine,width,height,readingDayPreserved:true,anniversaryReturnVisible:true,hotelAndBudgetLinksPreserved:true});
    await page.close();
   }

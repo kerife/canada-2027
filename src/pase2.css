@@ -194,6 +194,7 @@ body input[type=checkbox] { min-height:var(--tap);height:var(--tap);width:var(--
 #inicio #total-person,#inicio #total-couple { font:500 var(--text-meta)/1.65 var(--sans);color:inherit; }
 #inicio .summary-amount { font:400 var(--text-figure)/1.2 var(--serif);font-variant-numeric:tabular-nums;margin:var(--space-2) 0;overflow-wrap:anywhere; }
 #inicio .summary-missing { margin-top:var(--space-2); }
+#selected-lodging { margin:0 0 1rem; }
 #inicio .summary-breakdown p,#inicio .summary-breakdown li { color:inherit; }
 #inicio .anniversary .photo-credit>a { color:#fff7ec!important; }
 @media screen {
@@ -487,10 +488,11 @@ body input[type=checkbox] { min-height:var(--tap);height:var(--tap);width:var(--
 
 .hotel-city-links { display:flex; flex-wrap:wrap; gap:0 1.4rem; margin:0 0 1rem; }
 .hotel-city-links a, .budget-return { display:inline-flex; align-items:center; min-height:44px; text-underline-offset:3px; }
-.hotel-city-head h3, #centre-stay, #hi-reservas, #quebec-viejo-comparacion, .hotel-calculate, .ski-calculate { scroll-margin-top:calc(var(--header-height,100px) + 8px); }
+.hotel-city-head h3, #centre-stay, #hi-reservas, #quebec-viejo-comparacion, .hotel-calculate, .ski-calculate, .transfer-calculate, #billetes-interurbanos, #billetes-interurbanos > summary { scroll-margin-top:calc(var(--header-height,100px) + 8px); }
 .budget-return { color:inherit; }
+#budget-summary .budget-return:is(:hover,:focus-visible) { color:inherit; text-decoration-thickness:2px; }
 .budget-return[hidden] { display:none; }
-.hotel-calculate, .ski-calculate, .meal-example {
+.hotel-calculate, .ski-calculate, .transfer-calculate, .meal-example {
   display:block;
   margin:0.5rem 0;
   padding:0.6rem 0;
@@ -508,7 +510,7 @@ body input[type=checkbox] { min-height:var(--tap);height:var(--tap);width:var(--
 .meal-preset { display:flex; flex-wrap:wrap; align-items:center; column-gap:1rem; }
 .meal-preset .meal-example { margin:0; }
 .meal-preset .original-price { margin:0; }
-.hotel-calculate[hidden], .ski-calculate[hidden], .meal-example[hidden] { display:none; }
+.hotel-calculate[hidden], .ski-calculate[hidden], .transfer-calculate[hidden], .meal-example[hidden] { display:none; }
 #amount-anniversary, #amount-superbowl { scroll-margin-top:calc(var(--header-height,100px) + 12px); }
 @media (forced-colors:active) {
   #inicio .date-tabs [aria-selected=true],
@@ -519,7 +521,7 @@ body input[type=checkbox] { min-height:var(--tap);height:var(--tap);width:var(--
   }
 }
 #budget-summary { scroll-margin-top:var(--header-height,100px); }
-@media print { .hotel-calculate, .ski-calculate, .meal-example, .budget-return, .hotel-city-links { display:none; } }
+@media print { .hotel-calculate, .ski-calculate, .transfer-calculate, .meal-example, .budget-return, .hotel-city-links { display:none; } }
 
 .day-contingency { margin:0 0 0.75rem; border-bottom:1px solid var(--line); }
 .day-contingency summary, .day-contingency a { align-content:center; min-height:44px; }

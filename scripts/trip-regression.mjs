@@ -113,9 +113,35 @@ try {
   assert.equal(subtotal(await page.locator('#exact-total').textContent()),1648.10);
   assert.match(await dayCost(13),/2,693/);
   await train.fill('');
-  assert.match(await page.locator('#pending-costs').textContent(),/Tren Montreal–Quebec/);
+  assert.match(await page.locator('#pending-costs').textContent(),/Transporte Montreal–Quebec/);
   await page.locator('#reset-budget').click();
   assert.equal(await airport.inputValue(),'taxi');
+  assert.equal(await page.locator('#exact-total').textContent(),original);
+  const transferChoices=page.locator('#billetes-interurbanos');
+  await transferChoices.locator('summary').click();
+  for(const [choice, prices, total] of [
+    ['autocares',['203.62','103.48','29.985'],'470.55'],
+    ['trenes',['212.52','103.48','101.135'],'621.75']
+  ]){
+    const button=transferChoices.locator('#calcular-interurbanos-'+choice);
+    assert.match(await button.getAttribute('aria-describedby'), new RegExp(choice+'$'));
+    assert.ok((await transferChoices.innerText()).includes('CAD '+total+' para dos'));
+    await button.press('Enter');
+    assert.equal(await train.inputValue(),prices[0]);
+    assert.equal(await page.locator('#amount-quebec-ottawa').inputValue(),prices[1]);
+    assert.equal(await page.locator('#amount-ottawa-montreal').inputValue(),prices[2]);
+    assert.ok(await page.locator('#amount-ottawa-montreal').evaluate(el=>el.validity.valid));
+    assert.equal(await insurance.inputValue(),'200');
+    assert.equal(await airport.inputValue(),'taxi');
+    assert.ok(await page.locator('#budget-summary').evaluate(el=>el===document.activeElement));
+    const transferReturn=page.getByRole('link',{name:'Volver a los boletos entre ciudades'});
+    await transferReturn.hover();
+    assert.ok(await transferReturn.evaluate(el=>getComputedStyle(el).color===getComputedStyle(el.closest('aside')).color),
+      'El enlace de regreso conserva el contraste del texto sobre el fondo oscuro al pasar el puntero');
+    await transferReturn.click();
+    await page.waitForFunction(id=>document.activeElement?.id===id,'calcular-interurbanos-'+choice);
+  }
+  await page.locator('#reset-budget').click();
   assert.equal(await page.locator('#exact-total').textContent(),original);
   const civilization=page.locator('#option-mcq'), arts=page.locator('#option-mnbaq');
   await page.locator('#amount-mcq').fill('27');
@@ -136,6 +162,14 @@ try {
     ['#amount-ottawa-montreal','101.14'],
   ];
   for(const [selector,amount] of estimates) assert.equal(await page.locator(selector).inputValue(),amount);
+  const transfer19=page.locator('#amount-ottawa-montreal');
+  await transfer19.fill('29.985');
+  assert.equal(await transfer19.evaluate(input=>input.checkValidity()),true,'El boleto de CAD 59.97 se reparte entre dos sin cambiar el precio');
+  const busSubtotal=subtotal(await page.locator('#exact-total').textContent());
+  await transfer19.fill('65.825');
+  assert.equal(subtotal(await page.locator('#exact-total').textContent()),Math.round((busSubtotal+35.84)*100)/100);
+  await transfer19.fill('101.14');
+  assert.equal(await page.locator('#exact-total').textContent(),original);
   await page.locator('#amount-biodome').fill('28.50');
   assert.equal(subtotal(await page.locator('#exact-total').textContent()),subtotal(original)+3);
   await page.locator('#amount-biodome').fill('');
@@ -166,6 +200,15 @@ try {
   const historicStays=page.locator('#alojarse-en-viejo-quebec');
   const hi=page.getByRole('button',{name:'Ver presupuesto con HI Québec'});
   await hi.click();
+  const lodgingSubtotal=page.locator('#selected-lodging');
+  assert.equal(await lodgingSubtotal.innerText(),'Incluye CAD 1,869.81 de hospedaje por las 12 noches para dos.');
+  assert.equal(await lodgingSubtotal.isVisible(),true);
+  const selectedOttawa=page.locator('#amount-ottawa-hotel');
+  await selectedOttawa.fill('200');
+  assert.match(await lodgingSubtotal.innerText(),/1,898\.81/);
+  await selectedOttawa.fill('');
+  assert.equal(await lodgingSubtotal.isVisible(),false);
+  await selectedOttawa.fill('185.50');
   assert.equal(await page.locator('#amount-quebec-hotel').inputValue(),'331.13');
   assert.equal(await page.locator('#amount-ottawa-hotel').inputValue(),'185.50');
   assert.equal(await page.locator('#hotel-reference').inputValue(),'836.55');
@@ -231,8 +274,8 @@ try {
   await hi.click();
   const continuousHi=await page.locator('#exact-total').textContent();
   const continuousSaturday=await dayCost(13);
-  const splitHi=page.getByRole('button',{name:'Ver HI con la primera noche separada'});
-  if(!await splitHi.isVisible()) await page.getByText('Consultar las habitaciones con HI Québec',{exact:true}).click();
+  const splitHi=page.getByRole('button',{name:'Calcular con la primera noche de HI separada'});
+  if(!await splitHi.isVisible()) await page.getByText('Habitaciones y llegada tardía en HI Québec',{exact:true}).click();
   await splitHi.click();
   assert.equal(await page.locator('#exact-total').textContent(),continuousHi);
   assert.notEqual(await dayCost(13),continuousSaturday);
@@ -335,7 +378,7 @@ try {
     const labels=await chart.locator('text').evaluateAll(nodes=>nodes.map(el=>{const box=el.getBoundingClientRect();return {text:el.textContent,x:box.left,right:box.right,height:box.height};}));
     assert.deepEqual(labels.map(l=>Number(l.text)),Array.from({length:13},(_,i)=>i+13));
     assert.ok(labels.every((l,i)=>l.height>=12 && (!i || l.x>=labels[i-1].right)), 'Fechas legibles y separadas a '+width+' px');
-    assert.match(await chart.locator('rect title').first().textContent(),/^13 feb · .+ MXN · Tren/);
+    assert.match(await chart.locator('rect title').first().textContent(),/^13 feb · .+ MXN · Llegada a Quebec y noche de Carnaval$/);
   }
   assert.deepEqual(errors,[]);
 } finally {await browser.close();}
@@ -345,6 +388,16 @@ try {
   const context=await offline.newContext({offline:true});
   const page=await context.newPage();
   await page.goto(pathToFileURL(resolve('index.html')).href);
+  const lateArrival=page.locator('#day-13 .day-contingency');
+  await lateArrival.locator('summary').click();
+  assert.match(await lateArrival.innerText(), /418 694-0755/, 'El número del HI se puede leer al llegar sin datos');
+  await lateArrival.getByRole('link').click();
+  const frontDesk=page.locator('#hi-reservas a[href^="tel:"]');
+  assert.equal(await frontDesk.getAttribute('href'), 'tel:+14186940755');
+  assert.match(await frontDesk.innerText(), /418 694-0755/);
+  assert.ok(await frontDesk.isVisible());
+  await page.goBack();
+  await page.waitForFunction(()=>document.activeElement?.id==='consulta-hotel-13');
   await page.locator('[data-itinerary-view="list"]').click();
   await readyPhotos(page);
   assert.equal(await page.locator('img').evaluateAll(list=>list.filter(img=>!img.naturalWidth).length),0);
@@ -387,6 +440,11 @@ try {
   await staticPage.goto(pathToFileURL(resolve('index.html')).href);
   assert.equal(await staticPage.locator('.print-day:visible').count(),13);
   assert.equal(await staticPage.locator('.static-dates a').count(),13);
+  await staticPage.getByText('Cómo nos movemos y qué haremos si cambia el clima',{exact:true}).click();
+  await staticPage.getByRole('link',{name:'Comparar los boletos en el presupuesto'}).click();
+  assert.equal(await staticPage.locator('#precio-interurbanos-autocares').isVisible(),true);
+  assert.equal(await staticPage.locator('#precio-interurbanos-trenes').isVisible(),true);
+  assert.equal(await staticPage.locator('#billetes-interurbanos button:visible').count(),0);
   await staticPage.getByRole('link',{name:'25 feb',exact:true}).click();
   assert.equal(new URL(staticPage.url()).hash,'#day-25');
   assert.equal(await staticPage.locator('img[data-photo]:visible,button:visible').count(),0);

@@ -11,8 +11,8 @@
   const requiredRoute = [
     {id:'quebec-hotel',name:'Alojamiento Quebec · 4 noches',category:'Alojamiento',day:13},
     {id:'ottawa-hotel',name:'Alojamiento Ottawa · 2 noches',category:'Alojamiento',day:17},
-    {id:'quebec-ottawa',name:'Tren Quebec–Ottawa',category:'Transporte',day:17},
-    {id:'ottawa-montreal',name:'Tren Ottawa–Montreal',category:'Transporte',day:19}
+    {id:'quebec-ottawa',name:'Transporte Quebec–Ottawa',category:'Transporte',day:17},
+    {id:'ottawa-montreal',name:'Transporte Ottawa–Montreal',category:'Transporte',day:19}
   ];
   const skiOptions = {
     tremblant:{id:'tremblant-tour',name:'Tremblant · excursión y esquí',category:'Experiencias',day:23},
@@ -50,7 +50,7 @@
     const categories = {Alojamiento: 0, Comidas: (650 + mealExtra * 13) * 2, Transporte: urbanTransportPerPerson * 2 + transport.airport25.total + (train13Total ?? 0), 'Ropa, seguro y datos': (260 + 45) * 2 + (insuranceTotal ?? 0), Experiencias: 0, Aniversario: 0};
     const pending = [];
     if (insuranceTotal === null) pending.push('Seguro de viaje para dos');
-    if (train13Total === null) pending.push('Tren Montreal–Quebec · 13 feb');
+    if (train13Total === null) pending.push('Transporte Montreal–Quebec · 13 feb');
     if (montrealHotelTotal === null) pending.push('Alojamiento Montreal · 6 noches');
     else categories.Alojamiento += montrealHotelTotal;
     routeItems(items,skiDestination).filter(i => i.selected).forEach(i => {

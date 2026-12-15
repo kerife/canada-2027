@@ -70,7 +70,7 @@
     const original=document.getElementById(id);const amount=document.createElement('p');amount.className='summary-amount';amount.dataset.editorialUi='';
     const number=document.createTextNode('');
     const unit=document.createElement('span');unit.className='visually-hidden';amount.append(number,unit);
-    const missing=document.createElement('p');missing.className='summary-missing fine';missing.dataset.editorialUi='';original.after(amount,missing);return {amount,missing,number,unit};
+    const missing=document.createElement('p');missing.className='summary-missing fine';missing.dataset.editorialUi='';original.after(amount,missing);return {original,amount,missing,number,unit};
   });
   const exactTotal=document.getElementById('exact-total');
   const previousStatus=document.getElementById('budget-live');
@@ -83,11 +83,15 @@
     // Reuse the already-rendered exact output, including its reserve and rounding.
     const exact=exactTotal.textContent.match(/: ([^:]+)\/persona y ([^:]+)\/pareja\.$/);
     const pending=document.querySelectorAll('#pending-costs li').length;
-    const missing=pending===1?'Falta 1 concepto por cotizar':`Faltan ${pending} conceptos por cotizar`;
+    const missing=pending===1?'Falta 1 importe en este cálculo':`Faltan ${pending} importes en este cálculo`;
+    document.querySelector('#budget-summary .eyebrow').textContent=pending?'Presupuesto parcial · MXN':'Estimación completa · MXN';
     values.forEach((view,index)=>{
+      view.original.hidden=Boolean(exact);
+      view.amount.hidden=!exact;
+      view.missing.hidden=!pending || index===0;
       view.number.textContent=exact?exact[index+1]:'—';
       view.unit.textContent=exact?(index?' MXN para dos':' MXN por persona'):'';
-      view.missing.textContent=pending?missing:'Todos los conceptos seleccionados tienen importe.';
+      view.missing.textContent=pending?missing:'';
     });
     const status=exact?[
       pending?'Total parcial.':'Estimación completa.',
@@ -165,6 +169,12 @@
     });
     return stop?.querySelector(':scope > summary');
   }
+  const transferChoices=document.getElementById('billetes-interurbanos');
+  document.getElementById('detalle-provisiones').before(transferChoices);
+  transferChoices.open=false;
+  function isInformationTarget(target){
+    return target && (target===transferChoices || info.contains(target));
+  }
   function revealInformation(){
     const target=document.getElementById(location.hash.slice(1));
     if(target?.matches('.print-day')){
@@ -178,8 +188,8 @@
       target.focus({preventScroll:true});
       const inset=day?itineraryHeaderOffset():header.offsetHeight+8;
       scrollTo({top:scrollY+target.getBoundingClientRect().top-inset,behavior:'instant'});
-    } else if(target && info.contains(target)){
-      info.open=true;
+    } else if(isInformationTarget(target)){
+      if(info.contains(target)) info.open=true;
       if(target.tagName==='DETAILS') target.open=true;
       const summary=target.tagName==='DETAILS'?target.querySelector(':scope>summary'):null;
       const anchor=summary||target;
@@ -197,7 +207,7 @@
       if(link.hash==='#aniversario') origin=visibleStopSummary();
       if(origin) history.replaceState(history.state,'','#'+origin.id);
     }
-    if(!location.hash || link.hash!==location.hash || !info.contains(document.getElementById(location.hash.slice(1))))return;
+    if(!location.hash || link.hash!==location.hash || !isInformationTarget(document.getElementById(location.hash.slice(1))))return;
     event.preventDefault();revealInformation();
   });
   const states={day:new Set(),list:new Set()};let view='day',restoring=false,printing=false;
@@ -281,9 +291,13 @@
   bar.querySelector('.reserve-hint').classList.add('visually-hidden');
   const mobileOriginal=document.getElementById('mobile-total');mobileOriginal.classList.add('visually-hidden');
   const mobileAmount=document.createElement('strong');mobileAmount.className='mobile-known';mobileAmount.dataset.editorialUi='';mobileOriginal.after(mobileAmount);
-  const perPerson=document.createElement('span');perPerson.className='mobile-known-label';perPerson.dataset.editorialUi='';perPerson.textContent='Conocido / persona · MXN';mobileAmount.before(perPerson);
+  const perPerson=document.createElement('span');perPerson.className='mobile-known-label';perPerson.dataset.editorialUi='';mobileAmount.before(perPerson);
   const barLink=bar.querySelector('a');barLink.textContent='Ver detalle';barLink.setAttribute('aria-label','Ver detalle del presupuesto');
-  function syncKnownSummary(){mobileAmount.textContent=values[0].number.textContent||'—';}
+  function syncKnownSummary(){
+    mobileAmount.textContent=values[0].number.textContent||'—';
+    const partial=Boolean(document.querySelector('#pending-costs li'));
+    perPerson.textContent=partial?'Parcial / persona · MXN':'Estimación / persona · MXN';
+  }
   new MutationObserver(syncKnownSummary).observe(values[0].number,{characterData:true});syncKnownSummary();
   const narrow=matchMedia('(max-width:1023px)');let frame;
   function updateBar(){
