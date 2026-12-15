@@ -36,15 +36,18 @@
   document.querySelectorAll('.activity-card').forEach(card=>{
     const body=card.querySelector('.activity-body');
     const intro=body.querySelector('.place-intro');
-    const preview=ui('p','place-preview',intro.textContent.match(/^.*?[.!?](?:\s|$)/)?.[0].trim()||intro.textContent);
-    body.querySelector('h4').after(preview);
+    if(!body.querySelector('.view-options')){
+      const preview=ui('p','place-preview',intro.textContent.match(/^.*?[.!?](?:\s|$)/)?.[0].trim()||intro.textContent);
+      body.querySelector('h4').after(preview);
+    }
     const story=document.createElement('details');story.className='place-story';
     story.append(ui('summary','','Descubrir esta parada'));
-    body.querySelector('.slot-duration').after(story);
-    story.append(intro,body.querySelector('.place-highlights'),body.querySelector('.story-sources'));
     const practical=body.querySelector('.practical');
+    practical.before(story);
+    story.append(intro,body.querySelector('.place-highlights'),body.querySelector('.story-sources'));
     const meta=practical.querySelector('.activity-meta');const status=practical.querySelector('.evidence');
-    story.before(meta,status);
+    story.before(meta);
+    if(status)story.before(status);
   });
   // Wrap exact evidence strings. Icons are CSS so textContent stays identical.
   const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode(node){

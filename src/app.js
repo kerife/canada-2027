@@ -119,9 +119,10 @@
     const {airport25,urbanPerPerson}=result.transport;
     const partial=result.isPartial;
     const reserveLabel=partial?'Reserva · 10% sobre importe conocido':'Reserva · 10%';
+    $('budget-person-heading').textContent=partial?'Importe conocido por persona':'Total del viaje por persona';
     $('total-person').textContent=partial?'Total parcial':approx(result.perPerson);
     $('total-cad').textContent=partial?'Faltan importes de la ruta · consulta los pendientes': 'MXN · ≈ '+Math.round(result.totalCAD).toLocaleString('es-MX')+' CAD por persona';
-    $('mobile-total').textContent=partial?'Total parcial':approx(result.perPerson)+' / persona (promedio)';
+    $('mobile-total').textContent=partial?'Total parcial':approx(result.perPerson)+' total por persona';
     $('mobile-pending').textContent=partial?result.pending.length+' importe(s) pendiente(s)':'Escenario · sin vuelos';
     $('total-couple').textContent=partial?'Total parcial':approx(result.couple)+' MXN';
     const diff=result.daily-3000;
@@ -233,7 +234,6 @@
       const falls=station==='tremblant';
       $('option-montmorency').checked=falls;
       if(falls){
-        $('amount-montmorency').value=$('amount-montmorency').defaultValue;
         $('option-montmorency').closest('tr').querySelector('.people').value='2';
       }
       showComparisonBudget(button,'Volver a las excursiones');
@@ -248,12 +248,12 @@
       showComparisonBudget(button,'Volver a los boletos entre ciudades');
     });
   });
-  document.querySelectorAll('.meal-example').forEach(button=>{
+  document.querySelectorAll('.cost-example').forEach(button=>{
     button.hidden=false;
     button.addEventListener('click',()=>{
       const row=button.closest('tr');
       const amount=row.querySelector('.cost-input');
-      amount.value=halfCouplePrice(Number(button.dataset.extraCents)/100);
+      amount.value=halfCouplePrice(Number(button.dataset.coupleCents)/100);
       row.querySelector('.option-check').checked=true;
       const people=row.querySelector('.people');
       people.value='2';

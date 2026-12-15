@@ -4,7 +4,7 @@
 - Conservar todos los textos, cifras, fechas, enlaces, estados y créditos; sólo se permite divulgación progresiva y texto nuevo de interfaz en español.
 - No modificar `src/budget.js` ni las fórmulas de `src/app.js`.
 - No añadir imágenes, fuentes remotas, servicios, CDNs, analítica ni frameworks.
-- Newsreader y Plus Jakarta Sans incrustadas. Un acento rojo arce. Mobile-first, movimiento reducido, controles de 44 px.
+- La edición de diciembre usa Newsreader y Atkinson Hyperlegible Next incrustadas. Un acento rojo arce. Mobile-first, movimiento reducido, controles de 44 px.
 - Trabajar en una rama de revisión desde main; publicar sólo tras autorización explícita.
 - Verificar paridad, calculadora, pestañas, axe y red con los scripts de `scripts/`; capturas a 390/768/1440 y revisión a 320/1024.
 - `baseline/index.html` conserva el sitio público de partida para pruebas; no regenerarlo desde el rediseño.

@@ -34,6 +34,14 @@ try {
   await stayLink.click();
   assert.ok(await page.locator('#hi-reservas').evaluate(el=>el===document.activeElement && el.closest('details').open));
   assert.match(await page.locator('#hi-reservas').innerText(),/viernes 12.*sábado 13/);
+  const termsShortcut=page.getByRole('link',{name:'Cuándo cobran los tres hoteles y hasta cuándo se puede cancelar'});
+  await termsShortcut.focus();
+  await page.keyboard.press('Enter');
+  const terms=page.locator('#condiciones-hoteles');
+  assert.ok(await terms.evaluate(el=>el===document.activeElement && el.closest('details').open));
+  assert.match(await terms.innerText(),/HI.*ByWard.*Le Roberval/);
+  await page.goBack();
+  await page.waitForFunction(()=>document.activeElement?.id==='hi-reservas');
   const datedHotelLinks = [
     ['HI Québec · 13–17 de febrero', '13', '17'],
     ['Ver la noche del 13 al 14', '13', '14'],
@@ -51,6 +59,7 @@ try {
       assert.equal(url.searchParams.get('group_adults'), '2', label);
       assert.equal(url.searchParams.get('selected_currency'), 'CAD', label);
     } else {
+      if (url.pathname.includes('2HS8NV')) assert.ok(url.pathname.startsWith('/es/'), label);
       assert.equal(url.searchParams.get('adults'), '2', label);
       assert.equal(url.searchParams.get('currency'), 'cad', label);
     }
@@ -66,7 +75,7 @@ try {
     const url=new URL(href);
     assert.equal(url.hostname,'app.mews.com');
     assert.deepEqual(Object.fromEntries(url.searchParams),{
-      mewsStart:'2027-02-19',mewsEnd:'2027-02-25',mewsAdultCount:'2',currency:'CAD',language:'fr-CA',mewsRoute:'rooms'
+      mewsStart:'2027-02-19',mewsEnd:'2027-02-25',mewsAdultCount:'2',currency:'CAD',language:'es-ES',mewsRoute:'rooms'
     });
   }
   assert.equal(await page.locator('.hotel-card').count(), 9);
@@ -82,6 +91,8 @@ try {
     ['#amount-ottawa-hotel', '185.50'],
     ['#hotel-scenario', '900'],
   ];
+  const suite = page.locator('#hotel-reference option[value="866.87"]');
+  assert.match(await suite.textContent(), /Mews · suite con dormitorio/);
   const original=await page.locator('#exact-total').textContent();
   const subtotal=text=>Number(text.match(/subtotal (.*?) CAD\/persona/)[1].replaceAll(',',''));
   assert.equal(subtotal(original),1838.25);
@@ -274,6 +285,28 @@ try {
   assert.equal(await page.locator('#amount-tremblant-tour').inputValue(),'139.35');
   assert.match(await page.locator('#exact-total').textContent(),/46,028\.06/);
   assert.equal(await page.locator('#budget-summary').evaluate(el=>el===document.activeElement),true);
+  const fallsAmount=page.locator('#amount-montmorency');
+  const fallsByBus=subtotal(await page.locator('#exact-total').textContent());
+  await page.getByRole('button',{name:'Vista frontal · taxi desde Le Voyageur',exact:true}).click();
+  assert.equal(await fallsAmount.inputValue(),'44.50');
+  assert.equal(Math.round((subtotal(await page.locator('#exact-total').textContent())-fallsByBus)*100),2452);
+  await page.getByRole('button',{name:'Vista frontal · taxi desde HI'}).click();
+  assert.equal(await fallsAmount.inputValue(),'51.50');
+  assert.equal(await page.locator('#people-montmorency').inputValue(),'2');
+  assert.equal(Math.round((subtotal(await page.locator('#exact-total').textContent())-fallsByBus)*100),3152);
+  await skiFromMontreal.click();
+  assert.equal(await fallsAmount.inputValue(),'51.50');
+  await skiFromQuebec.click();
+  assert.equal(await fallsAmount.isVisible(),false);
+  await skiFromMontreal.click();
+  assert.equal(Math.round((subtotal(await page.locator('#exact-total').textContent())-fallsByBus)*100),3152);
+  await fallsAmount.fill('');
+  await skiFromMontreal.click();
+  assert.equal(await fallsAmount.inputValue(),'');
+  assert.match(await page.locator('#pending-costs').textContent(),/Montmorency/);
+  await page.getByRole('button',{name:'Paseo alto · autobús 800'}).click();
+  assert.equal(await fallsAmount.inputValue(),'19.98');
+  assert.equal(subtotal(await page.locator('#exact-total').textContent()),fallsByBus);
   await page.getByRole('button',{name:'Calcular catarata y Tremblant con la tarifa regular'}).click();
   assert.equal(await page.locator('#amount-tremblant-tour').inputValue(),'257.165');
   assert.match(await page.locator('#exact-total').textContent(),/47,901\.93/);
@@ -281,6 +314,11 @@ try {
   assert.equal(await page.locator('#amount-stoneham-tour').inputValue(),'137.725');
   assert.equal(await page.locator('#ski-destination').inputValue(),'stoneham');
   assert.match(await page.locator('#exact-total').textContent(),/45,684\.20/);
+  const stonehamPublic=subtotal(await page.locator('#exact-total').textContent());
+  await page.getByRole('button',{name:'Calcular Stoneham con taxi desde el centro y regreso en bus'}).click();
+  assert.equal(await page.locator('#amount-stoneham-tour').inputValue(),'157.225');
+  assert.equal(await page.locator('#option-montmorency').isChecked(),false);
+  assert.equal(Math.round((subtotal(await page.locator('#exact-total').textContent())-stonehamPublic)*100),1950);
   await skiFromMontreal.click();
   assert.match(await page.locator('#exact-total').textContent(),/46,028\.06/);
   assert.equal(await page.locator('#hotel-reference').inputValue(),'836.55');
@@ -351,6 +389,12 @@ try {
       const dock=document.querySelector('.itinerary-dock');
       return el===document.activeElement && y>=document.querySelector('.topbar').getBoundingClientRect().bottom && dock.getBoundingClientRect().top>=el.getBoundingClientRect().bottom;
     }), 'La decisión y su foco deben quedar visibles desde la portada en '+width+' px');
+    await page.keyboard.press('Tab');
+    const frontWalk=comparison.getByText('Vista frontal de Montmorency · entrada P1',{exact:true});
+    assert.ok(await frontWalk.evaluate(el=>el===document.activeElement));
+    await page.keyboard.press('Enter');
+    assert.match(await frontWalk.locator('..').innerText(),/5300 boulevard Sainte-Anne/);
+    await page.keyboard.press('Enter');
     const table = comparison.getByRole('table');
     assert.equal(await table.getByRole('rowheader').count(), 3);
     assert.equal(await table.getByRole('columnheader').count(), 3);
@@ -361,6 +405,8 @@ try {
   await page.setViewportSize({width:390,height:844});
   await page.locator('a[href="#entrada-canada"]').first().click();
   await page.locator('#entrada-canada[open]').waitFor({state:'visible'});
+  await page.keyboard.press('Tab');
+  assert.ok(await page.getByRole('link',{name:'Consultar cada eTA en IRCC'}).evaluate(el=>el===document.activeElement));
   assert.match(await page.locator('#entrada-canada').innerText(), /25 de febrero de 2027/);
   assert.match(await page.locator('#entrada-canada').innerText(), /I received an eTA/);
   assert.match(await page.locator('#entrada-canada').innerText(), /número de eTA del correo de aprobación/);
@@ -451,6 +497,10 @@ try {
 
   const staticContext=await offline.newContext({offline:true, javaScriptEnabled:false, viewport:{width:320,height:740}});
   const staticPage=await staticContext.newPage();
+  const staticRequests=[];
+  staticPage.on('request',request=>{
+    if(/^https?:/.test(request.url())) staticRequests.push(request.url());
+  });
   await staticPage.goto(pathToFileURL(resolve('index.html')).href);
   assert.equal(await staticPage.locator('.print-day:visible').count(),13);
   assert.equal(await staticPage.locator('.static-dates a').count(),13);
@@ -461,16 +511,57 @@ try {
   assert.equal(await staticPage.locator('#billetes-interurbanos button:visible').count(),0);
   await staticPage.getByRole('link',{name:'25 feb',exact:true}).click();
   assert.equal(new URL(staticPage.url()).hash,'#day-25');
-  assert.equal(await staticPage.locator('img[data-photo]:visible,button:visible').count(),0);
+  assert.equal(await staticPage.locator('button:visible').count(),0);
+  await page.setViewportSize({width:320,height:740});
+  await page.locator('[data-itinerary-view="day"]').click();
+  await page.locator('#tab-15').click();
+  const describePhoto = (image, staticCopy) => image.evaluate((img, withoutScripts)=>{
+    const style=getComputedStyle(img);
+    const source=withoutScripts ? style.content.match(/^url\("(data:image\/webp;base64,[A-Za-z0-9+/=]+)"\)$/)?.[1] : img.currentSrc;
+    return {source, frame:{objectFit:style.objectFit, objectPosition:style.objectPosition,
+      cropWidth:Math.round(img.getBoundingClientRect().width),
+      credit:img.closest('figure').querySelector('figcaption a').href}};
+  },staticCopy);
+  for(const [id,namePattern] of [
+    ['montmorency-invierno',/^Catarata de Montmorency y su puente suspendido en invierno/],
+    ['cc-hotel-hi-entrada',/^Entrada de HI Québec con puerta doble de madera/],
+  ]){
+    const selector=`img[data-photo="${id}"]`;
+    const staticImage=staticPage.locator(selector);
+    const activeImage=page.locator(selector);
+    const name=await activeImage.getAttribute('alt');
+    assert.match(name,namePattern,id);
+    for(const [browserPage,image] of [[staticPage,staticImage],[page,activeImage]]){
+      const details=image.locator('xpath=ancestor::details[1]');
+      if(await details.count() && await details.getAttribute('open')===null){
+        await details.locator(':scope > summary').click();
+      }
+      assert.ok(await image.isVisible(),id);
+      assert.equal(await browserPage.getByRole('img',{name,exact:true}).and(image).count(),1,id);
+    }
+    const activePhoto=await describePhoto(activeImage,false);
+    const staticPhoto=await describePhoto(staticImage,true);
+    assert.ok(activePhoto.source.startsWith('data:image/webp;base64,'),id);
+    // Compare inside the assertion without dumping the embedded image if it fails.
+    assert.ok(staticPhoto.source===activePhoto.source,`${id}: misma fotografía con y sin JavaScript`);
+    assert.deepEqual(staticPhoto.frame,activePhoto.frame,id);
+  }
   assert.match(await staticPage.locator('#hoteles').innerText(),/1,375\.24/);
   assert.match(await staticPage.locator('#hoteles').innerText(),/1,792\.33/);
   assert.equal(await staticPage.locator('#download-guide').isVisible(),false);
   assert.match(await staticPage.locator('.closing').innerText(),/Guardar página/);
+  await staticPage.emulateMedia({media:'print'});
+  for(const id of ['montmorency-invierno','cc-hotel-hi-entrada']){
+    const photo=staticPage.locator(`img[data-photo="${id}"]`);
+    assert.ok(await photo.isVisible(),`${id}: se conserva al imprimir sin JavaScript`);
+    assert.match((await describePhoto(photo,true)).source,/^data:image\/webp;base64,/);
+  }
+  assert.deepEqual(staticRequests,[],'La copia funciona sin solicitudes externas');
   await staticContext.close();
 
   // The itinerary and budget must work as soon as the text has been delivered.
   const html=await readFile('index.html','utf8');
-  const photoStart=html.indexOf('<script id="photo-data"');
+  const photoStart=html.indexOf('<style id="photo-css"');
   assert.ok(photoStart>0);
   const inTransit=await context.newPage();
   await inTransit.setContent(html.slice(0,html.indexOf('<script>')));

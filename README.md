@@ -4,7 +4,7 @@ Itinerario visual de Quebec, Ottawa, Mont-Tremblant y Montreal para febrero de 2
 
 **Sitio:** https://kerife.github.io/canada-2027/
 
-Es una propuesta de viaje en revisión, no una reserva ni una cotización vigente. Horarios, precios, clima y disponibilidad requieren confirmación con cada proveedor.
+Consultamos las tarifas de hospedaje el 15 de diciembre de 2026 para dos adultos en las fechas del viaje. Los hoteles confirman precio y disponibilidad al reservar. Los horarios de invierno y la apertura de los senderos se revisan antes de salir.
 
 ## Uso
 
@@ -37,7 +37,7 @@ Ver [CREDITS.md](CREDITS.md). Cada imagen tiene su propia atribución y licencia
 
 Cuatro noches en Quebec, dos en Ottawa y seis en Montreal. La sección de hospedaje permite comparar nueve escenarios para dos, entre ellos cuatro alojamientos del Viejo Quebec. En HI Québec se pueden comparar las cuatro noches juntas con la primera noche por separado. Muestra el total con impuestos, el canal que ofrece cada tarifa y los plazos de cancelación. Las dos combinaciones principales enlazan las tres habitaciones por ciudad y fecha. La consulta del 15 de diciembre situó la combinación Le Voyageur, ByWard Blue Inn y Le Roberval en CAD 1,792.33 para doce noches. Con la habitación privada con baño y desayuno de HI Québec en el casco histórico, el total era CAD 1,869.81.
 
-El lunes 15 se propone Montmorency si abre el paseo alto y las aceras permiten caminar. La calculadora compara catarata y Tremblant con una clase en Stoneham y el martes libre en Montreal. La agenda protege el Super Bowl el 14 y el aniversario el 22. Desde la portada se llega a los requisitos de entrada y al verificador oficial de las eTA. Al final de la página se puede descargar el HTML para el viaje o imprimir el presupuesto elegido. El presupuesto también compara los tres tramos interurbanos en VIA con la combinación Orléans, VIA y Maheux.
+El lunes 15 se propone Montmorency si hay visibilidad y el parque abre el mirador elegido. En la entrada baja P1 se ve la caída de frente. El autobús 800 llega cerca de la entrada alta P3, para la vista lateral de la Baronne o el puente. La calculadora compara catarata y Tremblant con una clase en Stoneham y el martes libre en Montreal. La agenda protege el Super Bowl el 14 y el aniversario el 22. Desde la portada se llega a los requisitos de entrada y al verificador oficial de las eTA. Al final de la página se puede descargar el HTML para el viaje o imprimir el presupuesto elegido. El presupuesto también compara los tres tramos interurbanos en VIA con la combinación Orléans, VIA y Maheux.
 
 ## Construcción y pruebas
 

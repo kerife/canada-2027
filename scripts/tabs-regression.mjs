@@ -17,8 +17,8 @@ try{
    await page.setViewportSize({width,height:900});
    const clippedNotes=await page.locator('.activity-card > .note-visual').evaluateAll(notes=>notes.filter(note=>{
      const text=note.querySelector('p');
-     const duration=note.parentElement.querySelector('.slot-duration');
-     return !text.checkVisibility() || text.getBoundingClientRect().bottom>duration.getBoundingClientRect().top;
+     const followingBlock=note.parentElement.querySelector('.slot-duration, .activity-meta');
+     return !text.checkVisibility() || !followingBlock || text.getBoundingClientRect().bottom>followingBlock.getBoundingClientRect().top;
    }).map(note=>note.textContent.trim()));
    assert.deepEqual(clippedNotes,[],`Notas recortadas o superpuestas a ${width} px`);
  }

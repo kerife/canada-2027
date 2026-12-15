@@ -9,17 +9,16 @@
     sync();new MutationObserver(sync).observe(span,{attributes:true,attributeFilter:['data-active']});
     button.addEventListener('click',()=>document.getElementById('tab-'+baseDays[span.dataset.city]).click());
   });
-  document.querySelectorAll('.activity-body>h4').forEach(old=>{
-    const heading=document.createElement('h3');const row=document.createElement('div');row.className='stop-heading';
-    const text=old.textContent;const match=text.match(/\s·\s(?=\d{1,2}:\d{2})| a las (?=\d{1,2}:\d{2})|\s(?=\d{1,2}:\d{2})/);
-    old.before(row);row.append(heading);
+  document.querySelectorAll('.activity-body>h4').forEach(heading=>{
+    const row=document.createElement('div');row.className='stop-heading';
+    const text=heading.textContent;const match=text.match(/\s·\s(?=\d{1,2}:\d{2})| a las (?=\d{1,2}:\d{2})|\s(?=\d{1,2}:\d{2})/);
+    heading.before(row);row.append(heading);
     if(match){
       heading.textContent=text.slice(0,match.index);const time=document.createElement('time');
       time.textContent=text.slice(match.index).replace(/^\s*·\s*/,' ');const clock=time.textContent.match(/\d{1,2}:\d{2}/)[0];
-      const {day,utcOffset='-05:00'}=old.closest('.activity-card').dataset;
+      const {day,utcOffset='-05:00'}=heading.closest('.activity-card').dataset;
       time.dateTime=`2027-02-${day}T${clock.padStart(5,'0')}:00${utcOffset}`;row.append(time);
-    }else heading.textContent=text;
-    old.remove();
+    }
   });
   document.querySelectorAll('.activity-card').forEach(card=>{
     const story=card.querySelector('.place-story');const practical=card.querySelector('.practical');const companion=card.querySelector('.companion');
@@ -29,7 +28,8 @@
     detail.append(summary);story.before(detail);
     [story,practical,companion].filter(Boolean).forEach(old=>{
       const label=old.querySelector(':scope>summary');const section=document.createElement('section');section.className='stop-subsection';
-      const heading=document.createElement('h4');if(label.hasAttribute('data-editorial-ui'))heading.dataset.editorialUi='';
+      const heading=document.createElement(old===companion?'h5':'p');heading.className='stop-detail-label';
+      if(label.hasAttribute('data-editorial-ui'))heading.dataset.editorialUi='';
       while(label.firstChild)heading.append(label.firstChild);label.remove();section.append(heading);
       while(old.firstChild)section.append(old.firstChild);detail.append(section);old.remove();
     });
@@ -181,7 +181,7 @@
       dock.querySelector(`[role="tab"][aria-controls="${target.id}"]`).click();
       return;
     }
-    if(target?.matches('.day-stay-link,#hi-reservas,.stop-details > summary')){
+    if(target?.matches('.day-stay-link,#hi-reservas,#condiciones-hoteles,.stop-details > summary')){
       const day=target.closest('.print-day');
       if(day?.hidden) document.getElementById(day.getAttribute('aria-labelledby')).click();
       if(!target.matches('summary')) target.closest('details').open=true;
@@ -245,12 +245,12 @@
   itinerary.querySelectorAll('.day-header').forEach(header=>{
     const copy=header.querySelector('p:not(.eyebrow)');if(!copy)return;
     const context=document.createElement('section');context.className='stop-subsection day-context';
-    const label=document.createElement('h4');label.dataset.editorialUi='';label.textContent='Contexto del día';context.append(label,copy);
+    const label=document.createElement('p');label.className='stop-detail-label';label.dataset.editorialUi='';label.textContent='Contexto del día';context.append(label,copy);
     header.closest('.print-day').querySelector('.stop-details').append(context);
   });
   stopDetails.forEach(detail=>{
     const practical=detail.querySelectorAll(':scope>.stop-subsection')[1];
-    const copy=practical?.querySelector('p');if(!copy)return;
+    const copy=practical?.querySelector('p:not(.stop-detail-label)');if(!copy)return;
     const logistics=document.createElement('p');logistics.className='stop-logistics';logistics.dataset.editorialUi='';
     const text=copy.textContent.replace(/[\[\]]/g,'');
     logistics.textContent=text.match(/^.*?[.!?](?:\s|$)/)?.[0].trim()||text;
@@ -289,14 +289,14 @@
   const form=layout.querySelector(':scope>div');form.prepend(explanation);
   const bar=budget.querySelector('.mobile-budget');
   bar.querySelector('.reserve-hint').classList.add('visually-hidden');
-  const mobileOriginal=document.getElementById('mobile-total');mobileOriginal.classList.add('visually-hidden');
+  const mobileOriginal=document.getElementById('mobile-total');mobileOriginal.classList.add('visually-hidden');mobileOriginal.setAttribute('aria-hidden','true');
   const mobileAmount=document.createElement('strong');mobileAmount.className='mobile-known';mobileAmount.dataset.editorialUi='';mobileOriginal.after(mobileAmount);
   const perPerson=document.createElement('span');perPerson.className='mobile-known-label';perPerson.dataset.editorialUi='';mobileAmount.before(perPerson);
   const barLink=bar.querySelector('a');barLink.textContent='Ver detalle';barLink.setAttribute('aria-label','Ver detalle del presupuesto');
   function syncKnownSummary(){
     mobileAmount.textContent=values[0].number.textContent||'—';
     const partial=Boolean(document.querySelector('#pending-costs li'));
-    perPerson.textContent=partial?'Parcial / persona · MXN':'Estimación / persona · MXN';
+    perPerson.textContent=partial?'Parcial / persona · MXN':'Total / persona · MXN';
   }
   new MutationObserver(syncKnownSummary).observe(values[0].number,{characterData:true});syncKnownSummary();
   const narrow=matchMedia('(max-width:1023px)');let frame;
