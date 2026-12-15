@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {resolve} from 'node:path';
+import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {chromium} from 'playwright';
 import {open, readyPhotos} from './common.mjs';
@@ -19,6 +20,14 @@ try {
     ['#hotel-scenario', '900'],
   ];
   const original=await page.locator('#exact-total').textContent();
+  await page.getByRole('button',{name:'Ver presupuesto con venta mixta'}).click();
+  assert.equal(await page.locator('#amount-quebec-hotel').inputValue(),'687.82');
+  assert.equal(await page.locator('#amount-ottawa-hotel').inputValue(),'185.50');
+  assert.equal(await page.locator('#hotel-scenario').inputValue(),'899.64');
+  assert.equal(await page.locator('#budget-summary').evaluate(el=>el===document.activeElement),true);
+  assert.match(await page.locator('#exact-total').textContent(),/47,564.29/);
+  await page.getByRole('button',{name:'Ver presupuesto con las tres tarifas de Booking'}).click();
+  assert.match(await page.locator('#exact-total').textContent(),/49,494.70/);
   for(const [selector, amount] of rows) await page.locator(selector).fill(amount);
   const after=await page.locator('#exact-total').textContent();
   const subtotal=text=>Number(text.match(/subtotal (.*?) CAD\/persona/)[1].replaceAll(',',''));
@@ -56,5 +65,16 @@ try {
   await readyPhotos(page);
   assert.equal(await page.locator('img').evaluateAll(list=>list.filter(img=>!img.naturalWidth).length),0);
   assert.equal(await page.locator('.print-day:visible').count(),13);
+
+  // The itinerary and budget must work as soon as the text has been delivered.
+  const html=await readFile('index.html','utf8');
+  const photoStart=html.indexOf('<script id="photo-data"');
+  assert.ok(photoStart>0);
+  const textOnly=await context.newPage();
+  await textOnly.setContent(html.slice(0,photoStart));
+  await textOnly.locator('#tab-15').click();
+  assert.equal(await textOnly.locator('#day-15').isVisible(),true);
+  await textOnly.getByRole('button',{name:'Ver presupuesto con venta mixta'}).click();
+  assert.match(await textOnly.locator('#exact-total').textContent(),/47,564.29/);
 } finally {await offline.close();}
 console.log('PASS fechas, hoteles, excursión, divisas, documentos, impresión y uso sin conexión');

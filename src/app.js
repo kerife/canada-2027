@@ -4,13 +4,7 @@
   const mx = (n, digits=0) => new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN',minimumFractionDigits:digits,maximumFractionDigits:digits}).format(n);
   const cad = n => new Intl.NumberFormat('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2}).format(n);
   const approx = n => '≈ '+mx(Math.round(n/100)*100);
-  const photos=JSON.parse($('photo-data').textContent);
   const daily=JSON.parse($('daily-data').textContent).diario;
-  document.querySelectorAll('img').forEach(img => {
-    img.addEventListener('error',()=>img.closest('figure')?.classList.add('failed'));
-    if(img.dataset.photo && photos[img.dataset.photo]) img.src=photos[img.dataset.photo];
-    if(img.complete && img.currentSrc && !img.naturalWidth) img.closest('figure')?.classList.add('failed');
-  });
   const tabs=Array.from(document.querySelectorAll('[role=tab]'));
   const panels=Array.from(document.querySelectorAll('[role=tabpanel]'));
   const itinerary=$('recorrido');
@@ -141,6 +135,18 @@
   }
   const hotelReference=$('hotel-reference');
   const hotelScenario=$('hotel-scenario');
+  document.querySelectorAll('.hotel-calculate').forEach(button=>{
+    button.hidden=false;
+    button.addEventListener('click',()=>{
+      $('amount-quebec-hotel').value=(Number(button.dataset.quebec)/2).toFixed(2);
+      $('amount-ottawa-hotel').value=(Number(button.dataset.ottawa)/2).toFixed(2);
+      hotelScenario.value=button.dataset.montreal;
+      hotelReference.value=button.dataset.montreal;
+      renderBudget();
+      $('budget-summary').focus();
+      $('budget-summary').scrollIntoView({block:'start'});
+    });
+  });
   hotelReference.addEventListener('input',()=>{hotelScenario.value=hotelReference.value;});
   hotelScenario.addEventListener('input',()=>{
     if(hotelScenario.value!==hotelReference.value)hotelReference.value='';

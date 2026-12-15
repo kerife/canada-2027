@@ -2,6 +2,7 @@
 
 Fotografías reales de archivo, de los sitios y autores indicados. No acreditan nieve, programa ni decoración para febrero de 2027. Los derechos pertenecen a sus titulares; esta lista no concede una licencia libre.
 
+- Catarata de Montmorency desde el sector bajo, 2 de febrero de 2018. Fotografía de Denis Drever, reducida y convertida a WebP. [Original en Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Winter_at_Montmorency_Falls_in_Quebec,_Canada_-_2018_%2839149192725%29.jpg) · [Licencia CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
 - Calle iluminada del Petit-Champlain con el Château Frontenac al fondo — Francis Gagnon / Destination Québec cité. [Fuente](https://www.quebec-cite.com/en/what-to-do-quebec-city/winter). contexto invernal; decoración exacta de febrero 2027 no garantizada
 - Place Royale de Quebec con nieve y árbol decorado — Audet Photo / Destination Québec cité. [Fuente](https://www.quebec-cite.com/fr/quoi-faire-quebec/itineraire-5-jours-hiver). lugar del itinerario; decoración navideña ilustrativa, no garantizada en febrero
 - Belvédère Kondiaronk del Mont Royal durante el invierno — Tourisme Montréal. [Fuente](https://www.mtl.org/fr/experience/activites-hiver-mont-royal). lugar del itinerario; fotografía invernal ilustrativa
