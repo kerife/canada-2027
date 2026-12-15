@@ -668,6 +668,10 @@ body input[type=checkbox] { min-height:var(--tap);height:var(--tap);width:var(--
 #funciones-con-boleto .budget-options { margin-top:0; }
 #inicio #funciones-con-boleto #shows-caption { width:1px; height:1px; padding:0; margin:-1px; clip-path:inset(50%); }
 #inicio #funciones-con-boleto .show-price-reference { display:block; font-weight:600; margin:0 0 4px 62px; }
+@media screen and (max-width:340px) {
+  #inicio .summary-card { padding-inline:14px; }
+}
+
 @media print {
   .show-budget-link { display:none; }
   #inicio #funciones-con-boleto { break-inside:avoid; }
@@ -675,7 +679,10 @@ body input[type=checkbox] { min-height:var(--tap);height:var(--tap);width:var(--
   #inicio #funciones-con-boleto .show-price-date { margin:0 0 3px; }
   #inicio #funciones-con-boleto > summary { break-after:avoid; padding:4px 0; margin:0; line-height:1.15; min-height:0; }
   #inicio #funciones-con-boleto > p, #inicio #funciones-con-boleto caption { break-after:avoid; }
-  #inicio #funciones-con-boleto .budget-options { margin:0; }
+  #inicio #funciones-con-boleto .budget-options { margin:0; width:100%; table-layout:fixed; }
+  #inicio #funciones-con-boleto th:first-child { width:69%; }
+  #inicio #funciones-con-boleto th:nth-child(2) { width:21%; }
+  #inicio #funciones-con-boleto th:last-child { width:10%; }
   #inicio #funciones-con-boleto .budget-options td { padding:3px 4px!important; line-height:1.3; }
   #inicio #funciones-con-boleto .option-label { min-height:0; margin:0 0 2px; padding:0; }
   #inicio #funciones-con-boleto .option-check { width:12px; height:12px; min-height:0; }

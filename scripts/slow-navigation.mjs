@@ -1,22 +1,58 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
-import {chromium} from 'playwright';
+import {chromium, webkit} from 'playwright';
 
 const html = await readFile('index.html', 'utf8');
 const photos = html.indexOf('<style id="photo-css"');
-assert.ok(photos > 0);
+const presentationSource = await readFile('src/pase2.js', 'utf8');
+const presentation = html.indexOf('<script>' + presentationSource);
+assert.ok(presentation > 0 && photos > presentation);
+let sendPresentation;
 let sendPhotos;
 const server = createServer((request, response) => {
-  if (request.url !== '/index.html') return response.writeHead(404).end();
+  const url = new URL(request.url, 'http://localhost');
+  if (url.pathname !== '/index.html') return response.writeHead(404).end();
   response.writeHead(200, {'Content-Type':'text/html; charset=utf-8'});
-  response.write(html.slice(0, photos));
+  if (url.searchParams.has('stages')) {
+    response.write(html.slice(0, presentation));
+    sendPresentation = () => response.write(html.slice(presentation, photos));
+  } else {
+    response.write(html.slice(0, photos));
+  }
   sendPhotos = () => response.end(html.slice(photos));
 });
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-const browser = await chromium.launch();
+const executablePath = process.env.PLAYWRIGHT_WEBKIT_EXECUTABLE;
+const browser = executablePath ? await webkit.launch({executablePath}) : await chromium.launch();
 try {
   const base = 'http://127.0.0.1:' + server.address().port + '/index.html';
+  // Someone can already change dates and open a stop before its enhanced layout arrives.
+  const staged = await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:'reduce'});
+  await staged.goto(base + '?stages#day-13', {waitUntil:'commit'});
+  const card = staged.locator('#day-14 .activity-card[data-slot="1"]');
+  await staged.locator('#tab-14').tap();
+  const early = card.locator('.place-story > summary');
+  await early.tap();
+  await early.evaluate(el => el.scrollIntoView({block:'center',behavior:'instant'}));
+  const original = await early.boundingBox();
+  assert.ok(original && await early.evaluate(el => el.parentElement.open));
+  sendPresentation();
+  sendPresentation = undefined;
+  const enhanced = card.locator('.stop-details > summary');
+  await enhanced.waitFor({state:'visible'});
+  sendPhotos();
+  sendPhotos = undefined;
+  await staged.waitForLoadState('load');
+  await staged.evaluate(() => new Promise(resolve => requestAnimationFrame(() =>
+    requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve))))));
+  assert.equal(new URL(staged.url()).hash, '#day-13');
+  assert.equal(await staged.locator('#tab-14').getAttribute('aria-selected'), 'true');
+  assert.ok(await enhanced.evaluate(el => el.parentElement.open && document.activeElement === el));
+  const settled = await enhanced.boundingBox();
+  assert.ok(settled && Math.abs(settled.y - original.y) <= 3,
+    `La parada cambió de posición durante la descarga: ${original.y} → ${settled?.y}`);
+  await staged.close();
   for (const id of ['day-23', 'calendario-reservas', 'catarata-o-esqui', 'funciones-con-boleto', 'hoteles', 'presupuesto']) {
     const page = await browser.newPage({viewport:{width:375,height:812},hasTouch:true,reducedMotion:'reduce'});
     await page.goto(base + '#' + id, {waitUntil:'commit'});
@@ -50,6 +86,7 @@ try {
       await changedDestination.waitFor({state:'visible'});
     }
     const before = readingControl && await readingControl.boundingBox();
+    const hadFocus = readingControl && await readingControl.evaluate(el => el === document.activeElement);
     sendPhotos();
     sendPhotos = undefined;
     await page.waitForLoadState('load');
@@ -61,7 +98,7 @@ try {
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve)))));
       const after = await readingControl.boundingBox();
       assert.ok(Math.abs(before.y - after.y) <= 2, `Se movió el control de ${id}: ${before.y} → ${after.y}`);
-      assert.ok(await readingControl.evaluate(el => el === document.activeElement), `Se perdió el foco de ${id}`);
+      assert.equal(await readingControl.evaluate(el => el === document.activeElement), hadFocus, `Se perdió el foco de ${id}`);
     }
     if (changedDestination) {
       await page.waitForFunction(element => {
@@ -73,8 +110,9 @@ try {
     }
     await page.close();
   }
-  console.log('PASS enlaces al día, reservas, excursiones, funciones, hoteles, presupuesto y eTA antes de descargar las fotos');
+  console.log('PASS lectura de la parada durante el cambio de presentación y enlaces al día, reservas, excursiones, funciones, hoteles, presupuesto y eTA antes de descargar las fotos');
 } finally {
+  sendPresentation?.();
   sendPhotos?.();
   await browser.close();
   await new Promise(resolve => server.close(resolve));

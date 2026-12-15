@@ -14,8 +14,8 @@ El sitio permanece disponible sin mantener encendida la computadora. No utiliza 
 ## Comprobación después de cada cambio
 
 1. Revisar en Actions que el despliegue `pages build and deployment` termine correctamente.
-2. Visitar el enlace público y confirmar que aparece la nueva versión.
-3. Probar días 13, 14, 17, 18, 19, 20, 21 y 22; abrir detalles y comprobar fotografías.
+2. Descargar el HTML público sin iniciar sesión y comparar su SHA-256 con el de la compilación local. Abrir también la dirección de portada sin parámetros.
+3. Abrir las trece fechas del 13 al 25 en modo día y lista. Comprobar las fotografías, un detalle de cada fecha y las indicaciones de regreso al hotel.
 4. Completar importes pendientes del presupuesto, borrar uno para confirmar que vuelve a total parcial y restablecer la propuesta.
 5. Comprobar móvil y escritorio, sin desplazamiento horizontal inesperado.
 6. Si aparece una versión anterior, recargar sin caché. Si aparece 404, comprobar rama, carpeta e `index.html` en la raíz.

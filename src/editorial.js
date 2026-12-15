@@ -119,7 +119,7 @@
     }
     const note=row.querySelector('.option-note');const source=row.querySelector('a.source');
     const detail=document.createElement('details');detail.className='option-evidence';
-    const summary=ui('summary','','Evidencia y condiciones');
+    const summary=ui('summary','','Precio y condiciones');
     summary.setAttribute('aria-label',summary.textContent+' · '+row.dataset.name);
     detail.append(summary);note.before(detail);detail.append(note,source);
     const select=row.querySelector('.people');

@@ -1,6 +1,16 @@
 /* Presentation corrections; no budget inputs or formulas are changed. */
 (() => {
   'use strict';
+  const dateTabs=document.querySelector('.date-tabs');
+  const earlyFocus=document.activeElement;
+  const earlySummary=earlyFocus?.matches('.activity-card details > summary')?earlyFocus:null;
+  const selectedTab=dateTabs.querySelector('[aria-selected=true]');
+  // The date selector and the previous details may already be in use on a streamed page.
+  const keepEarlyDay=dateTabs.dataset.incomingDay===location.hash&&
+    ('#'+selectedTab.getAttribute('aria-controls')!==location.hash||Boolean(earlySummary));
+  delete dateTabs.dataset.incomingDay;
+  const earlyTop=keepEarlyDay?earlySummary?.getBoundingClientRect().top:undefined;
+  let replacementSummary;
   const baseDays={Quebec:13,Ottawa:17,Montreal:19};
   document.querySelectorAll('.route-position>span').forEach(span=>{
     const button=document.createElement('button');button.type='button';button.dataset.editorialUi='';
@@ -22,18 +32,20 @@
   });
   document.querySelectorAll('.activity-card').forEach(card=>{
     const story=card.querySelector('.place-story');const practical=card.querySelector('.practical');const companion=card.querySelector('.companion');
+    const previousDetails=[story,practical,companion].filter(Boolean);
     const detail=document.createElement('details');detail.className='stop-details';
     const summary=document.createElement('summary');summary.dataset.editorialUi='';summary.textContent='Ver detalles de esta parada';
     summary.setAttribute('aria-label',summary.textContent+' · '+card.querySelector('.stop-heading').textContent+' · '+card.dataset.day+' de febrero');
     detail.append(summary);story.before(detail);
-    [story,practical,companion].filter(Boolean).forEach(old=>{
+    detail.open=keepEarlyDay&&previousDetails.some(old=>old.open);
+    previousDetails.forEach(old=>{
       const label=old.querySelector(':scope>summary');const section=document.createElement('section');section.className='stop-subsection';
+      if(label===earlySummary)replacementSummary=summary;
       const heading=document.createElement(old===companion?'h5':'p');heading.className='stop-detail-label';
       if(label.hasAttribute('data-editorial-ui'))heading.dataset.editorialUi='';
       while(label.firstChild)heading.append(label.firstChild);label.remove();section.append(heading);
       while(old.firstChild)section.append(old.firstChild);detail.append(section);old.remove();
     });
-    detail.open=false;
     card.append(detail);
   });
   document.querySelectorAll('.photo-credit').forEach(caption=>{
@@ -209,7 +221,7 @@
     return (target?.matches('.print-day') || target?.matches(stopOrStay) || isInformationTarget(target)) ? target : null;
   }
   const initialDestination=currentInformationTarget();
-  let pendingAlignment=initialDestination;
+  let pendingAlignment=keepEarlyDay?null:initialDestination;
   let readingBeforeLoad=null;
   let touching=false;
   function markInitialLinkUsed(event){
@@ -226,10 +238,18 @@
     document.removeEventListener('readystatechange',captureReading);
     const target=currentInformationTarget(),focus=document.activeElement;
     if(touching||pendingAlignment||!target)return;
+    if(target.matches('.print-day')){
+      if(!focus?.matches('.stop-details > summary')||focus.closest('.print-day').hidden)return;
+      const bounds=focus.getBoundingClientRect();
+      if(bounds.top>=itineraryHeaderOffset()&&bounds.bottom<=innerHeight){
+        readingBeforeLoad={target,focus,anchor:focus,top:bounds.top,scroll:scrollY};
+      }
+      return;
+    }
     const section=target.matches(shareableSections);
     const hasFocus=target.contains(focus);
     if(!section&&!target.matches('details'))return;
-    if(!hasFocus&&!(section&&focus===document.body))return;
+    if(!hasFocus&&focus!==document.body)return;
     const element=document.elementFromPoint(innerWidth/2,header.getBoundingClientRect().bottom+24);
     if(!target.contains(element))return;
     const anchor=element.closest('summary,tr,li,p')||element;
@@ -239,7 +259,12 @@
   function restoreInitialReading(){
     if(!readingBeforeLoad)return;
     const {target,focus,anchor,top,scroll}=readingBeforeLoad;
-    if(target!==currentInformationTarget()||document.activeElement!==document.body||Math.abs(scrollY-scroll)<=1)return;
+    const readingDay=target.matches('.print-day');
+    const active=document.activeElement;
+    if(target!==currentInformationTarget()||
+       (active!==document.body&&active!==focus&&!(readingDay&&active===target))||
+       (readingDay&&anchor.closest('.print-day').hidden)||
+       (!readingDay&&Math.abs(scrollY-scroll)<=1))return;
     scrollBy({top:anchor.getBoundingClientRect().top-top,behavior:'instant'});
     const box=focus?.getBoundingClientRect();
     if(box?.height&&box.top>=header.offsetHeight&&box.bottom<=innerHeight)focus.focus({preventScroll:true});
@@ -250,15 +275,14 @@
     removeEventListener('hashchange',rememberNewDestination);
   }
   addEventListener('pageshow',event=>{
-    const sectionReading=!event.persisted&&readingBeforeLoad?.target.matches(shareableSections);
+    const deferredReading=!event.persisted&&Boolean(readingBeforeLoad);
     if(event.persisted||(!initialDestination&&!currentInformationTarget())||
        (pendingAlignment&&pendingAlignment===currentInformationTarget()))revealInformation();
-    else if(!sectionReading)restoreInitialReading();
     const day=!event.persisted&&pendingAlignment?.matches('.print-day')?pendingAlignment:null;
-    if(day||sectionReading){
+    if(day||deferredReading){
       // WebKit can still apply the initial fragment after two frames, including after reading has started.
       requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
-        if(sectionReading)restoreInitialReading();
+        if(deferredReading)restoreInitialReading();
         if(day&&pendingAlignment===day&&currentInformationTarget()===day&&!day.hidden){
           const top=day.querySelector('.day-header').getBoundingClientRect().top;
           const inset=itineraryHeaderOffset();
@@ -447,6 +471,10 @@
       });
     });
   });
-  if(initialDestination)revealInformation();
+  if(pendingAlignment)revealInformation();
+  if(keepEarlyDay&&replacementSummary&&earlyTop>=itineraryHeaderOffset()&&earlyTop<innerHeight){
+    scrollBy({top:replacementSummary.getBoundingClientRect().top-earlyTop,behavior:'instant'});
+    replacementSummary.focus({preventScroll:true});
+  }
   rememberReadingPosition();
 })();

@@ -3,7 +3,7 @@ import {open} from './common.mjs';
 
 const performances = [
   ['aura-quebec', 15, 85.08], ['nikamu', 17, 82], ['symbio', 18, 40],
-  ['danza-ottawa', 18, 66], ['mercure-cine', 20, 34.50], ['danza-montreal-23', 23, 98], ['danza-montreal-24', 24, 118],
+  ['danza-ottawa', 18, 66], ['mercure-cine', 20, 34.50], ['mem-vive-voix', 20, 33], ['danza-montreal-23', 23, 98], ['danza-montreal-24', 24, 118],
 ];
 
 async function dailyAmounts(page) {
@@ -46,6 +46,16 @@ for (const width of [320, 375, 1440]) {
       await checkbox.uncheck();
     }
     assert.equal(await page.locator('#option-aura').locator('xpath=ancestor::tr').getAttribute('data-day'), '21');
+    const cinema = page.locator('#option-mercure-cine');
+    const visit = page.locator('#option-mem-vive-voix');
+    await cinema.check();
+    await visit.check();
+    assert.equal(await cinema.isChecked(), false);
+    assert.equal(await subtotalCents(page) - base, 1650);
+    await cinema.check();
+    assert.equal(await visit.isChecked(), false);
+    assert.equal(await subtotalCents(page) - base, 1725);
+    await cinema.uncheck();
     await page.locator('#option-symbio').check();
     await page.locator('#option-danza-ottawa').check();
     assert.equal(await page.locator('#option-symbio').isChecked(), false);
@@ -94,4 +104,4 @@ for (const width of [320, 375, 1440]) {
     await browser.close();
   }
 }
-console.log('Siete funciones verificadas en pantalla móvil y de escritorio, con fechas, importes y selección compatibles.');
+console.log('Ocho actividades verificadas en pantalla móvil y de escritorio, con fechas, importes y selección compatibles.');

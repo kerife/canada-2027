@@ -69,7 +69,9 @@
     if(view==='list') panels[active].scrollIntoView({block:'start'});
     else if(button.closest('.overview')) $('recorrido').scrollIntoView({block:'start'});
   }));
-  selectDay(0);
+  const incomingDay=tabs.findIndex(tab=>'#'+tab.getAttribute('aria-controls')===location.hash);
+  if(incomingDay>=0)dateTabs.dataset.incomingDay=location.hash;
+  selectDay(incomingDay);
   dateTabs.removeAttribute('data-initializing');
   const rows=Array.from(document.querySelectorAll('.budget-options tbody tr'));
   const skiSelector=$('ski-destination');
@@ -206,6 +208,7 @@
     location.hash='budget-summary';
     $('budget-summary').focus({preventScroll:true});
     $('budget-summary').scrollIntoView({block:'start'});
+    rememberBudget();
   }
   function focusComparisonOrigin(){
     const button=document.getElementById(location.hash.slice(1));
@@ -280,14 +283,18 @@
   // Cada par ofrece dos actividades incompatibles en una misma franja.
   const exclusivePairs = [
     [$('option-mcq'), $('option-mnbaq')],
-    [$('option-symbio'), $('option-danza-ottawa')]
+    [$('option-symbio'), $('option-danza-ottawa')],
+    [$('option-mercure-cine'), $('option-mem-vive-voix')]
   ];
   for (const [first, second] of exclusivePairs) {
     first.addEventListener('input', () => { if (first.checked) second.checked = false; });
     second.addEventListener('input', () => { if (second.checked) first.checked = false; });
   }
   const budgetControls = [...document.querySelectorAll('#presupuesto input[id], #presupuesto select[id]')];
-  budgetControls.forEach(control=>control.addEventListener('input',renderBudget));
+  budgetControls.forEach(control=>control.addEventListener('input',()=>{
+    renderBudget();
+    rememberBudget();
+  }));
   $('reset-budget').addEventListener('click',()=>{
     quebecHotelSplit=null;
     fallsDate.value='15';
@@ -296,12 +303,13 @@
     train13Input.value=train13Input.defaultValue;
     airport25Select.value='taxi';
     rows.forEach(row=>{row.querySelector('.option-check').checked=row.dataset.default==='true';row.querySelector('.people').value='2';const input=row.querySelector('.cost-input');if(input)input.value=input.defaultValue;});renderBudget();
+    rememberBudget();
   });
   renderBudget();
   // Back and reload can restore the price fields after the browser has painted the initial totals.
   const budgetKey = 'presupuesto:' + location.pathname + ':' + budgetData.revision;
   let restoringBudget = false;
-  window.addEventListener('pagehide', () => {
+  function rememberBudget(){
     if (restoringBudget) return;
     const values = Object.fromEntries(budgetControls.map(field => [
       field.id, field.type === 'checkbox' ? field.checked : field.value
@@ -309,7 +317,8 @@
     const budget = {values, quebecHotelSplit};
     if (!budgetReturn.hidden) budget.origin = [budgetReturn.hash.slice(1), budgetReturn.textContent];
     try { sessionStorage.setItem(budgetKey, JSON.stringify(budget)); } catch { /* Almacenamiento deshabilitado. */ }
-  });
+  }
+  window.addEventListener('pagehide',rememberBudget);
   window.addEventListener('pageshow', event => {
     if (event.persisted) return;
     const navigation = performance.getEntriesByType('navigation')[0];
