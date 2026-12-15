@@ -106,13 +106,20 @@ for (const width of [320, 375, 1440]) {
         delete saved.confirmedStay;
         saved.values['amount-quebec-hotel'] = '331.13';
         saved.values['amount-ottawa-hotel'] = '210';
+        saved.values['train-13-total'] = '203.62';
+        saved.values['amount-quebec-ottawa'] = '112';
+        saved.values['amount-ottawa-montreal'] = '39.55';
         saved.origin = ['comparar-hotel-hi-split', 'Comparación anterior'];
         saved.quebecHotelSplit = [217.30, 444.96];
-        sessionStorage.setItem(key, JSON.stringify(saved));
+        sessionStorage.removeItem(key);
+        sessionStorage.setItem('presupuesto:' + location.pathname + ':2026-12-15-reserva-bellevue', JSON.stringify(saved));
       });
       await page.reload();
       await page.waitForFunction(() => document.querySelector('#amount-ottawa-hotel').value === '210');
       assert.equal(await page.locator('#amount-quebec-hotel').inputValue(), '747.315');
+      assert.equal(await page.locator('#train-13-total').inputValue(), '212.52');
+      assert.equal(await page.locator('#amount-quebec-ottawa').inputValue(), '112');
+      assert.equal(await page.locator('#amount-ottawa-montreal').inputValue(), '39.55');
       assert.equal(await page.locator('#budget-return').isVisible(), false);
     }
     assert.deepEqual(errors, []);

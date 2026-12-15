@@ -2,7 +2,9 @@
 (function (root) {
   const round = n => Math.round((n + Number.EPSILON) * 100) / 100;
   const commonJS = typeof module !== 'undefined' && module.exports;
-  const provisions = commonJS ? require('../../Presupuesto-Febrero-2027.json').previos_y_transversales : null;
+  const budget = commonJS ? require('../../Presupuesto-Febrero-2027.json') : null;
+  const provisions = budget?.previos_y_transversales;
+  const bookedTrain13Total = budget ? budget.tren_13_confirmado.total_CAD_dos : Number(root.document.getElementById('train-13-total').defaultValue);
   function defaultCoupleTotal(inputId, perPersonKey) {
     if (provisions) return provisions[perPersonKey] * 2;
     const value = root.document?.getElementById(inputId)?.defaultValue;
@@ -49,7 +51,7 @@
     if (item.id==='ottawa-hotel') return day>=17 && day<=18 ? 1/2 : 0;
     return item.day===day ? 1 : 0;
   }
-  function calculate({fx = 13.77, fxBuffer = .05, montrealHotelTotal = null, insuranceTotal = defaultInsuranceTotal, clothingTotal = defaultClothingTotal, train13Total = 240, airport25 = 'taxi', mealExtra = 0, items = [], skiDestination = 'tremblant'} = {}) {
+  function calculate({fx = 13.77, fxBuffer = .05, montrealHotelTotal = null, insuranceTotal = defaultInsuranceTotal, clothingTotal = defaultClothingTotal, train13Total = bookedTrain13Total, airport25 = 'taxi', mealExtra = 0, items = [], skiDestination = 'tremblant'} = {}) {
     if (!Number.isFinite(fxBuffer) || fxBuffer < 0 || fxBuffer > .08) throw new Error('Holgura inválida');
     if (!Number.isFinite(fx) || fx <= 0 || !Number.isFinite(mealExtra) || mealExtra < 0) throw new Error('Importes inválidos');
     if (montrealHotelTotal !== null && (!Number.isFinite(montrealHotelTotal) || montrealHotelTotal < 0)) throw new Error('Hotel inválido');

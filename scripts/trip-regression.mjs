@@ -77,25 +77,25 @@ try {
   assert.equal(await page.locator('#amount-quebec-hotel').inputValue(),'747.315');
   const original=await page.locator('#exact-total').textContent();
   const subtotal=text=>Number(text.match(/subtotal (.*?) CAD\/persona/)[1].replaceAll(',',''));
-  assert.equal(subtotal(original),2585.57);
+  assert.equal(subtotal(original),2571.83);
   const insurance = page.locator('#insurance-total');
   await page.getByText('Qué incluyen estas provisiones', {exact:true}).click();
   const clothing = page.locator('#clothing-total');
   assert.equal(await clothing.inputValue(),'520.00');
   await clothing.fill('200');
-  assert.equal(subtotal(await page.locator('#exact-total').textContent()),2425.57);
+  assert.equal(subtotal(await page.locator('#exact-total').textContent()),2411.83);
   await clothing.fill('');
   assert.match(await page.locator('#pending-costs').textContent(),/Ropa y botas para dos/);
   await clothing.fill('0');
-  assert.equal(subtotal(await page.locator('#exact-total').textContent()),2325.57);
+  assert.equal(subtotal(await page.locator('#exact-total').textContent()),2311.83);
   assert.doesNotMatch(await page.locator('#pending-costs').textContent(),/Ropa y botas para dos/);
   await page.locator('#reset-budget').click();
   assert.equal(await clothing.inputValue(),'520.00');
   assert.equal(await insurance.inputValue(),'525.86');
   await insurance.fill('390.51');
-  assert.equal(subtotal(await page.locator('#exact-total').textContent()),2517.89);
+  assert.equal(subtotal(await page.locator('#exact-total').textContent()),2504.15);
   await insurance.fill('');
-  assert.equal(subtotal(await page.locator('#exact-total').textContent()),2322.64);
+  assert.equal(subtotal(await page.locator('#exact-total').textContent()),2308.90);
   assert.match(await page.locator('#pending-costs').textContent(),/Seguro de viaje para dos/);
   await insurance.fill('0');
   assert.doesNotMatch(await page.locator('#pending-costs').textContent(),/Seguro de viaje para dos/);
@@ -105,38 +105,37 @@ try {
   const train=page.locator('#train-13-total');
   const airport=page.locator('#airport-25');
   const dayCost=day=>page.locator('#daily-costs tr').filter({has:page.locator('th').filter({hasText:new RegExp('^'+day+' feb')})}).locator('td').first().textContent();
-  assert.equal(await train.inputValue(),'240');
+  assert.equal(await train.inputValue(),'212.52');
+  assert.equal(await train.isEditable(),false);
   assert.match(await dayCost(25),/719/);
   await airport.selectOption('bus');
-  assert.equal(subtotal(await page.locator('#exact-total').textContent()),2572.09);
+  assert.equal(subtotal(await page.locator('#exact-total').textContent()),2558.35);
   assert.match(await dayCost(25),/524/);
   await airport.selectOption('covered');
-  assert.equal(subtotal(await page.locator('#exact-total').textContent()),2560.84);
+  assert.equal(subtotal(await page.locator('#exact-total').textContent()),2547.10);
   assert.match(await dayCost(25),/362/);
   await airport.selectOption('bus');
-  await train.fill('212.52');
-  assert.equal(subtotal(await page.locator('#exact-total').textContent()),2558.35);
   assert.match(await dayCost(13),/5,395/);
-  await train.fill('');
-  assert.match(await page.locator('#pending-costs').textContent(),/Transporte Montreal–Quebec/);
+  assert.doesNotMatch(await page.locator('#pending-costs').textContent(),/Transporte Montreal–Quebec/);
   await page.locator('#reset-budget').click();
   assert.equal(await airport.inputValue(),'taxi');
   assert.equal(await page.locator('#exact-total').textContent(),original);
   const transferChoices=page.locator('#billetes-interurbanos');
   await transferChoices.locator('summary').click();
   for(const [choice, prices, total] of [
-    ['autocares',['203.62','103.48','29.985'],'470.55'],
-    ['orleans-promo',['203.62','103.48','39.55'],'489.68'],
-    ['orleans-flex',['203.62','103.48','65.825'],'542.23'],
-    ['trenes',['212.52','103.48','101.135'],'621.75']
+    ['autocares',['103.48','29.985'],'266.93'],
+    ['orleans-promo',['103.48','39.55'],'286.06'],
+    ['orleans-flex',['103.48','65.825'],'338.61'],
+    ['trenes',['103.48','101.135'],'409.23']
   ]){
     const button=transferChoices.locator('#calcular-interurbanos-'+choice);
     assert.match(await button.getAttribute('aria-describedby'), new RegExp(choice+'$'));
     assert.ok((await transferChoices.innerText()).includes('CAD '+total+' para dos'));
     await button.press('Enter');
-    assert.equal(await train.inputValue(),prices[0]);
-    assert.equal(await page.locator('#amount-quebec-ottawa').inputValue(),prices[1]);
-    assert.equal(await page.locator('#amount-ottawa-montreal').inputValue(),prices[2]);
+    assert.equal(await train.inputValue(),'212.52');
+    assert.match(await dayCost(13),/5,395/);
+    assert.equal(await page.locator('#amount-quebec-ottawa').inputValue(),prices[0]);
+    assert.equal(await page.locator('#amount-ottawa-montreal').inputValue(),prices[1]);
     assert.ok(await page.locator('#amount-ottawa-montreal').evaluate(el=>el.validity.valid));
     assert.equal(await insurance.inputValue(),'525.86');
     assert.equal(await airport.inputValue(),'taxi');
@@ -161,11 +160,11 @@ try {
   assert.equal(await page.locator('#exact-total').textContent(), original);
   const civilization=page.locator('#option-mcq'), arts=page.locator('#option-mnbaq');
   await page.locator('#amount-mcq').fill('27');
-  assert.equal(subtotal(await page.locator('#exact-total').textContent()),2590.57);
+  assert.equal(subtotal(await page.locator('#exact-total').textContent()),2576.83);
   await arts.check();
   assert.equal(await civilization.isChecked(),false);
   assert.equal(await page.locator('#amount-mnbaq').inputValue(),'25.00');
-  assert.equal(subtotal(await page.locator('#exact-total').textContent()),2588.57);
+  assert.equal(subtotal(await page.locator('#exact-total').textContent()),2574.83);
   await civilization.check();
   assert.equal(await arts.isChecked(),false);
   const walk = page.locator('#option-toonie');
