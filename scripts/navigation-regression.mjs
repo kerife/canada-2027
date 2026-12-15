@@ -53,8 +53,14 @@ for(const [engine,type] of engines){
  try{
   for(const [width,height] of [[390,844],[1440,900]]){
    const page=await browser.newPage({viewport:{width,height},hasTouch:width===390,reducedMotion:'reduce'});
-   await page.goto(base+'/index.html');
+   await page.goto(base+'/index.html#day-15');
    await page.evaluate(()=>document.fonts.ready);
+   assert.ok(await page.locator('#day-15').isVisible(),engine+' '+width+' abre el enlace a la catarata');
+   assert.equal(await page.locator('[role=tab][aria-selected=true]').getAttribute('id'),'tab-15');
+   await page.evaluate(()=>location.hash='day-25');
+   await page.waitForFunction(()=>!document.querySelector('#day-25').hidden,{},{timeout:2000});
+   await page.goBack();
+   await page.waitForFunction(()=>document.getElementById('tab-15').getAttribute('aria-selected')==='true',{},{timeout:2000});
    await page.locator('.hero-jump').click();
    await page.locator('#tab-23').click();
    const list=page.getByRole('button',{name:'Lista completa',exact:true});

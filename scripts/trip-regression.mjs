@@ -60,6 +60,15 @@ try {
   assert.ok(await stayLink.evaluate(el=>el.getBoundingClientRect().top>=document.querySelector('.itinerary-dock').getBoundingClientRect().bottom-1));
   await arrivalBackup.locator('summary').click();
   await page.locator('.hero-links a[href="#hoteles"]').click();
+  const robervalLinks=await page.locator('.stay-booking a').filter({hasText:'Le Roberval'}).evaluateAll(links=>links.map(a=>a.href));
+  assert.equal(robervalLinks.length,2);
+  for(const href of robervalLinks){
+    const url=new URL(href);
+    assert.equal(url.hostname,'app.mews.com');
+    assert.deepEqual(Object.fromEntries(url.searchParams),{
+      mewsStart:'2027-02-19',mewsEnd:'2027-02-25',mewsAdultCount:'2',currency:'CAD',language:'fr-CA',mewsRoute:'rooms'
+    });
+  }
   assert.equal(await page.locator('.hotel-card').count(), 9);
   assert.equal(await page.locator('#day-25 time[datetime="2027-02-25T15:15:00-06:00"]').count(),1);
   assert.equal(await page.locator('#day-25 time[datetime="2027-02-25T10:05:00-05:00"]').count(),1);

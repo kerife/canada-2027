@@ -167,6 +167,10 @@
   }
   function revealInformation(){
     const target=document.getElementById(location.hash.slice(1));
+    if(target?.matches('.print-day')){
+      dock.querySelector(`[role="tab"][aria-controls="${target.id}"]`).click();
+      return;
+    }
     if(target?.matches('.day-stay-link,#hi-reservas,.stop-details > summary')){
       const day=target.closest('.print-day');
       if(day?.hidden) document.getElementById(day.getAttribute('aria-labelledby')).click();
