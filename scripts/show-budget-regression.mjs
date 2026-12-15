@@ -18,8 +18,8 @@ async function subtotalCents(page) {
   return Math.round(Number(amount.replaceAll(',', '')) * 100);
 }
 
-for (const width of [375, 1440]) {
-  const {browser, page, errors} = await open(width, width === 375 ? 812 : 900);
+for (const width of [320, 375, 1440]) {
+  const {browser, page, errors} = await open(width, width < 600 ? 812 : 900);
   try {
     const base = await subtotalCents(page);
     const days = await dailyAmounts(page);
@@ -36,6 +36,7 @@ for (const width of [375, 1440]) {
       return summary === document.activeElement && summary.parentElement.open &&
         top >= document.querySelector('.topbar').getBoundingClientRect().bottom - 1 && top < innerHeight;
     });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
     for (const [id, day, pairPrice] of performances) {
       const checkbox = page.locator('#option-' + id);
       await checkbox.check();

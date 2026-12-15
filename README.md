@@ -8,7 +8,7 @@ Consultamos las tarifas de hospedaje el 15 de diciembre de 2026 para dos adultos
 
 ## Uso
 
-Abrir `index.html` en un navegador o visitar el sitio. Las fotografías, estilos, tipografías y calculadora están integrados: no requiere instalación, base de datos ni servicios de pago. Los enlaces a proveedores necesitan conexión. Las elecciones de presupuesto se restablecen al recargar y no se comparten entre dispositivos.
+Abrir `index.html` en un navegador o visitar el sitio. Las fotografías, estilos, tipografías y calculadora están integrados: no requiere instalación, base de datos ni servicios de pago. Los enlaces a proveedores necesitan conexión. Al volver o recargar la misma pestaña, la calculadora recupera los importes si el navegador permite el almacenamiento temporal. Para llevar las cantidades elegidas a otro dispositivo, guarden el presupuesto en PDF.
 
 ## Archivos
 

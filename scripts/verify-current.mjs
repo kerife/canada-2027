@@ -24,7 +24,7 @@ const env={
   QA_OUTPUT_DIR:process.env.QA_OUTPUT_DIR || await mkdtemp(join(tmpdir(),'canada-qa-')),
 };
 try {
-  for(const name of ['tabs-regression','navigation-regression','trip-regression','show-budget-regression','a11y','network-audit']) {
+  for(const name of ['tabs-regression','navigation-regression','slow-navigation','trip-regression','show-budget-regression','a11y','network-audit']) {
     const result=await run(process.execPath,['scripts/'+name+'.mjs'],{env});
     process.stdout.write(result.stdout);
   }

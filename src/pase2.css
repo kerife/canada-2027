@@ -654,8 +654,13 @@ body input[type=checkbox] { min-height:var(--tap);height:var(--tap);width:var(--
 .show-budget-link { display:inline-flex; align-items:center; min-height:44px; font-weight:600; }
 #funciones-con-boleto > summary { min-height:44px; padding-block:12px; font-weight:600; }
 #funciones-con-boleto .budget-options { margin-top:0; }
+#inicio #funciones-con-boleto #shows-caption { width:1px; height:1px; padding:0; margin:-1px; clip-path:inset(50%); }
+#inicio #funciones-con-boleto .show-price-reference { display:block; font-weight:600; margin:0 0 4px 62px; }
 @media print {
   .show-budget-link { display:none; }
+  #inicio #funciones-con-boleto { break-inside:avoid; }
+  #inicio #funciones-con-boleto .cost-input:focus-visible { outline:none; }
+  #inicio #funciones-con-boleto .show-price-date { margin:0 0 3px; }
   #inicio #funciones-con-boleto > summary { break-after:avoid; padding:4px 0; margin:0; line-height:1.15; min-height:0; }
   #inicio #funciones-con-boleto > p, #inicio #funciones-con-boleto caption { break-after:avoid; }
   #inicio #funciones-con-boleto .budget-options { margin:0; }

@@ -200,7 +200,23 @@
     }
   }
   addEventListener('hashchange',revealInformation);
-  addEventListener('pageshow',revealInformation);
+  function currentInformationTarget(){
+    const target=document.getElementById(location.hash.slice(1));
+    return (target?.matches('.print-day') || isInformationTarget(target)) ? target : null;
+  }
+  const initialDestination=currentInformationTarget();
+  let pendingAlignment=initialDestination;
+  function markInitialLinkUsed(event){if(event.isTrusted)pendingAlignment=null;}
+  const initialInputEvents=['pointerdown','keydown','wheel'];
+  function rememberNewDestination(){pendingAlignment=currentInformationTarget();}
+  initialInputEvents.forEach(type=>addEventListener(type,markInitialLinkUsed,true));
+  addEventListener('hashchange',rememberNewDestination);
+  addEventListener('pageshow',event=>{
+    initialInputEvents.forEach(type=>removeEventListener(type,markInitialLinkUsed,true));
+    removeEventListener('hashchange',rememberNewDestination);
+    if(event.persisted||(!initialDestination&&!currentInformationTarget())||
+       (pendingAlignment&&pendingAlignment===currentInformationTarget()))revealInformation();
+  });
   document.addEventListener('click',event=>{
     const link=event.target.closest('a[href^="#"]');
     if(!link) return;
@@ -380,5 +396,6 @@
       });
     });
   });
+  if(initialDestination)revealInformation();
   rememberReadingPosition();
 })();
