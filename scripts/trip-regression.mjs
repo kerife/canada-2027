@@ -198,7 +198,8 @@ try {
   await staticPage.getByRole('link',{name:'25 feb',exact:true}).click();
   assert.equal(new URL(staticPage.url()).hash,'#day-25');
   assert.equal(await staticPage.locator('img[data-photo]:visible,button:visible').count(),0);
-  assert.match(await staticPage.locator('#hoteles').innerText(),/1,496.62/);
+  assert.match(await staticPage.locator('#hoteles').innerText(),/1,375\.24/);
+  assert.match(await staticPage.locator('#hoteles').innerText(),/1,792\.33/);
   assert.equal(await staticPage.locator('#download-guide').isVisible(),false);
   assert.match(await staticPage.locator('.closing').innerText(),/Guardar página/);
   await staticContext.close();
