@@ -352,6 +352,11 @@
   if(location.protocol==='file:'){
     downloadGuide.hidden=true;
     $('offline-description').textContent='Están leyendo la copia guardada. Pueden consultar las fotos y ajustar el presupuesto sin conexión. Para conservar los importes que ven ahora, guarden el PDF.';
+    document.addEventListener('DOMContentLoaded',()=>{
+      if(document.querySelector('img[data-photo]:not([src])')){
+        $('offline-description').textContent='La descarga quedó incompleta y faltan fotografías. Vuelvan a abrir el sitio con conexión y descarguen la guía otra vez.';
+      }
+    },{once:true});
   }else{
     const guideUrl=new URL(location.href);
     guideUrl.hash='';

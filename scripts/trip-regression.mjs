@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
-import {resolve} from 'node:path';
-import {readFile} from 'node:fs/promises';
+import {resolve,join} from 'node:path';
+import {tmpdir} from 'node:os';
+import {mkdtemp,readFile,rmdir,unlink,writeFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {chromium} from 'playwright';
 import {open, readyPhotos} from './common.mjs';
@@ -663,6 +664,18 @@ try {
   const html=await readFile('index.html','utf8');
   const photoStart=html.indexOf('<style id="photo-css"');
   assert.ok(photoStart>0);
+  const directory=await mkdtemp(join(tmpdir(),'guia-sin-fotos-'));
+  const partialFile=join(directory,'guia.html');
+  try{
+    await writeFile(partialFile,html.slice(0,photoStart));
+    const partialPage=await context.newPage();
+    await partialPage.goto(pathToFileURL(partialFile).href);
+    assert.match(await partialPage.locator('#offline-description').textContent(),/descarga quedó incompleta/);
+    await partialPage.close();
+  }finally{
+    await unlink(partialFile);
+    await rmdir(directory);
+  }
   const inTransit=await context.newPage();
   await inTransit.setContent(html.slice(0,html.indexOf('<script>')));
   assert.equal(await inTransit.locator('.hero-jump').getAttribute('href'),'#recorrido');
