@@ -369,13 +369,17 @@ body input[type=checkbox] { min-height:var(--tap);height:var(--tap);width:var(--
   }
 }
 
-/* Lodging comparisons are grouped by stay. The Ottawa image credits the neighborhood. */
+/* Lodging comparisons are grouped by stay. */
 #inicio #hoteles .hotel-city { padding:0;margin:0 0 var(--space-6); }
 #inicio #hoteles .hotel-city-head { display:flex;align-items:flex-end;justify-content:space-between;gap:var(--space-3);margin:0 0 var(--space-3);padding-bottom:var(--space-2);border-bottom:1px solid var(--line); }
 #inicio #hoteles .hotel-city-head h3 { font-size:var(--text-section);margin:0; }
-#inicio #hoteles .hotel-city-media { max-width:210px; }
-#inicio #hoteles .hotel-city-media figure { margin:0; }
-#inicio #hoteles .hotel-city-media img { height:auto;aspect-ratio:2/1;object-fit:cover; }
+#inicio #hoteles .hotel-entrance { width:min(100%, 350px);margin:.7rem 0;break-inside:avoid; }
+#inicio #hoteles .hotel-entrance-frame { position:relative;aspect-ratio:5/3;overflow:hidden;border-radius:var(--radius); }
+#inicio #hoteles .hotel-entrance-frame:has(img:not([src])) { display:none; }
+#inicio #hoteles .hotel-entrance-frame img { position:absolute;max-width:none;top:0;height:auto; }
+/* Match the crop to the photographed portal, keeping the lintel and sidewalk. */
+#inicio #hoteles .hotel-entrance-frame img[data-photo="cc-hotel-hi-entrada"] { width:190%;left:-55%;transform:translateY(-45%); }
+#inicio #hoteles .hotel-entrance-frame img[data-photo="cc-hotel-roberval-entrada"] { width:286%;left:-134%;transform:translateY(-47%); }
 #inicio #hoteles .hotel-card { display:block; }
 #inicio #hoteles .hotel-name { margin:0 0 var(--space-2);font-size:var(--text-title);line-height:1.15; }
 #inicio #hoteles .hotel-price-line { margin-top:var(--space-3); }
@@ -385,13 +389,12 @@ body input[type=checkbox] { min-height:var(--tap);height:var(--tap);width:var(--
 
 @media screen and (max-width:650px) {
   #inicio #hoteles .hotel-city-head { align-items:flex-start;flex-direction:column; }
-  #inicio #hoteles .hotel-city-media { max-width:160px; }
   #inicio .budget-options thead { display:table-header-group;position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap; }
 }
 
 @media print {
   #inicio #hoteles .hotel-city-head { break-inside:avoid;break-after:avoid; }
-  #inicio #hoteles .hotel-city-media { max-width:115px; }
+  #inicio #hoteles .hotel-entrance { max-width:200px; }
   #inicio #hoteles .hotel-name { font-size:22px; }
   #inicio #hoteles .hotel-subsection h5 { font-size:14px;margin-bottom:3px; }
 }
