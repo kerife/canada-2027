@@ -3,7 +3,7 @@ import { mkdir, writeFile, readFile } from 'node:fs/promises';
 export { readFile, writeFile, mkdir };
 export const base = process.env.SITE_URL || 'http://127.0.0.1:8874';
 export const baseline = process.argv.includes('--baseline');
-export const out = baseline ? 'baseline' : 'docs/design/after';
+export const out = baseline ? 'baseline' : (process.env.QA_OUTPUT_DIR || 'docs/design/after');
 export async function open(width=390, height=844) {
   const browser=await chromium.launch({headless:true});
   const context=await browser.newContext({viewport:{width,height},reducedMotion:'reduce'});

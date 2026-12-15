@@ -5,12 +5,6 @@
     const node=document.createElement(tag);node.className=className;node.dataset.editorialUi='';
     if(text)node.textContent=text;return node;
   };
-  const jump=document.querySelector('.hero-jump');
-  jump.addEventListener('click',()=>{
-    const trip=document.getElementById('recorrido');const selected=document.querySelector('[role=tab][aria-selected=true]');
-    const inList=trip.classList.contains('list-view');const target=inList?document.getElementById(selected.getAttribute('aria-controls')):selected;
-    (inList?target:trip).scrollIntoView({block:'start'});target.focus({preventScroll:true});
-  });
   const nav=document.querySelector('.topbar nav');
   const sectionLinks=[...nav.querySelectorAll('a')];
   const sections=sectionLinks.map(a=>document.querySelector(a.getAttribute('href')));
@@ -36,22 +30,24 @@
     else if(active.offsetLeft+active.offsetWidth>strip.scrollLeft+strip.clientWidth)strip.scrollLeft=active.offsetLeft+active.offsetWidth-strip.clientWidth;
   }
   tabs.forEach(tab=>{
-    tab.removeAttribute('aria-label');
     new MutationObserver(updatePosition).observe(tab,{attributes:true,attributeFilter:['aria-selected']});
   });
   updatePosition();
   document.querySelectorAll('.activity-card').forEach(card=>{
     const body=card.querySelector('.activity-body');
     const intro=body.querySelector('.place-intro');
-    const preview=ui('p','place-preview',intro.textContent.match(/^.*?[.!?](?:\s|$)/)?.[0].trim()||intro.textContent);
-    body.querySelector('h4').after(preview);
+    if(!body.querySelector('.view-options')){
+      const preview=ui('p','place-preview',intro.textContent.match(/^.*?[.!?](?:\s|$)/)?.[0].trim()||intro.textContent);
+      body.querySelector('h4').after(preview);
+    }
     const story=document.createElement('details');story.className='place-story';
     story.append(ui('summary','','Descubrir esta parada'));
-    body.querySelector('.slot-duration').after(story);
-    story.append(intro,body.querySelector('.place-highlights'),body.querySelector('.story-sources'));
     const practical=body.querySelector('.practical');
+    practical.before(story);
+    story.append(intro,body.querySelector('.place-highlights'),body.querySelector('.story-sources'));
     const meta=practical.querySelector('.activity-meta');const status=practical.querySelector('.evidence');
-    story.before(meta,status);
+    story.before(meta);
+    if(status)story.before(status);
   });
   // Wrap exact evidence strings. Icons are CSS so textContent stays identical.
   const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode(node){
@@ -75,10 +71,9 @@
     const text=document.createElement('div');text.className='credit-text';
     while(caption.firstChild)text.append(caption.firstChild);details.append(text);caption.append(details);
   });
-  document.querySelectorAll('a.source').forEach((link,index)=>{
-    const context=link.closest('.activity-card,.hotel-card,.transport,.restaurant,.sources-grid>div');
-    const heading=context?.querySelector('h3,h4,.period,strong');
-    link.setAttribute('aria-label',link.textContent.trim()+': '+(heading?.textContent.trim()||'fuentes del viaje')+' · enlace '+(index+1));
+  document.querySelectorAll('.restaurant a.source:not([aria-label])').forEach(link=>{
+    const heading=link.closest('.restaurant').querySelector('h3,h4');
+    if(heading)link.setAttribute('aria-label',link.textContent.trim()+' · '+heading.textContent.trim());
   });
   const review=document.getElementById('actualizacion');
   [...review.querySelectorAll('details')].find(detail=>detail.querySelector('summary')?.textContent.includes('30, 14, 7 y 2 días'))?.classList.add('prep-timeline');
@@ -92,7 +87,7 @@
   });
   const family=reviewGrid.children[1];
   reviewGrid.after(family);
-  const calendar=[...review.querySelectorAll('details')].find(d=>d.querySelector('summary')?.textContent==='Calendario de compra y ventanas de entradas');
+  const calendar=review.querySelector('#calendario-reservas');
   calendar.classList.add('review-decision');reviewGrid.append(calendar);
   document.querySelectorAll('.table-scroll').forEach(n=>{n.tabIndex=0;n.setAttribute('role','region');n.setAttribute('aria-label','Tabla de '+(n.closest('details')?.querySelector('summary')?.textContent||'planificación'));});
   document.querySelectorAll('.hotel-card').forEach(card=>{
@@ -107,13 +102,26 @@
     if(description){const more=document.createElement('details');more.className='hotel-description';more.append(ui('summary','','Sobre este alojamiento'));description.before(more);more.append(description);}
   });
   const budget=document.getElementById('presupuesto');
+  budget.querySelectorAll('.budget-config label[for]').forEach(label=>{
+    const help=label.querySelector('.fine');
+    const title=label.firstChild;
+    if(!help||title.nodeType!==Node.TEXT_NODE)return;
+    const input=label.control,name=document.createElement('span');
+    name.id=input.id+'-label';title.before(name);name.append(title);
+    input.setAttribute('aria-labelledby',name.id);
+    if(!help.id)help.id=input.id+'-help';
+    if(!input.hasAttribute('aria-describedby'))input.setAttribute('aria-describedby',help.id);
+  });
   let previous='';
   budget.querySelectorAll('.budget-options tbody tr').forEach(row=>{
-    if(row.dataset.category!==previous){
+    if(row.dataset.category!==previous && !row.closest('#funciones-con-boleto')){
       const group=ui('tr','budget-group');const cell=ui('td','',row.dataset.category);cell.colSpan=3;group.append(cell);row.before(group);previous=row.dataset.category;
     }
     const note=row.querySelector('.option-note');const source=row.querySelector('a.source');
-    const detail=document.createElement('details');detail.className='option-evidence';detail.append(ui('summary','','Evidencia y condiciones'));note.before(detail);detail.append(note,source);
+    const detail=document.createElement('details');detail.className='option-evidence';
+    const summary=ui('summary','','Precio y condiciones');
+    summary.setAttribute('aria-label',summary.textContent+' · '+row.dataset.name);
+    detail.append(summary);note.before(detail);detail.append(note,source);
     const select=row.querySelector('.people');
     const stepper=document.createElement('div');stepper.className='people-stepper';select.before(stepper);
     const minus=ui('button','step-minus','−'),plus=ui('button','step-plus','+');minus.type=plus.type='button';
@@ -146,17 +154,62 @@
     if(rows.some(row=>row.cells[1].textContent.includes('parcial'))){chart.replaceChildren(ui('p','fine','La gráfica aparecerá cuando todos los días tengan importe. Consulta los pendientes en la tabla.'));return;}
     const values=rows.map(row=>Number(row.cells[1].textContent.replace(/[^\d.-]/g,'')));
     const max=Math.max(3000,...values);const ns='http://www.w3.org/2000/svg';const svg=document.createElementNS(ns,'svg');
-    svg.setAttribute('viewBox','0 0 680 200');svg.setAttribute('role','img');svg.setAttribute('aria-label','Gasto por día en MXN por persona. Cifras y justificaciones completas en la tabla anterior.');
+    svg.setAttribute('height','200');svg.setAttribute('role','img');svg.setAttribute('aria-label','Gasto por día en MXN por persona. Cifras y justificaciones completas en la tabla anterior.');
+    const step=100/rows.length;
     values.forEach((value,index)=>{
+      const center=(index+.5)*step;
       const bar=document.createElementNS(ns,'rect');const height=value/max*160;
-      Object.entries({x:12+index*51,y:170-height,width:34,height,fill:value>3000?'var(--accent)':'var(--ink)'}).forEach(([k,v])=>bar.setAttribute(k,v));
-      const title=document.createElementNS(ns,'title');title.textContent=rows[index].cells[0].textContent+' · '+rows[index].cells[1].textContent;bar.append(title);svg.append(bar);
-      const label=document.createElementNS(ns,'text');label.setAttribute('x',29+index*51);label.setAttribute('y','193');label.setAttribute('text-anchor','middle');label.textContent=String(index+13);svg.append(label);
+      Object.entries({x:(center-step/3)+'%',y:170-height,width:step*2/3+'%',height,fill:value>3000?'var(--accent)':'var(--ink)'}).forEach(([k,v])=>bar.setAttribute(k,v));
+      const cells=rows[index].cells;
+      const title=document.createElementNS(ns,'title');title.textContent=[cells[0].firstChild.textContent,cells[1].textContent+' MXN',cells[3].textContent].join(' · ');bar.append(title);svg.append(bar);
+      const label=document.createElementNS(ns,'text');label.setAttribute('x',center+'%');label.setAttribute('y','193');label.setAttribute('text-anchor','middle');label.textContent=String(index+13);svg.append(label);
     });
-    const line=document.createElementNS(ns,'path');line.setAttribute('d',`M 8 ${170-3000/max*160} H 675`);line.setAttribute('stroke','var(--ink-muted)');line.setAttribute('stroke-dasharray','4 4');svg.append(line);
+    const line=document.createElementNS(ns,'line');const reference=170-3000/max*160;
+    Object.entries({x1:'1%',x2:'99%',y1:reference,y2:reference,stroke:'var(--ink-muted)','stroke-dasharray':'4 4'}).forEach(([k,v])=>line.setAttribute(k,v));svg.append(line);
     chart.replaceChildren(ui('p','fine','Gasto por día · línea de referencia flexible: $3,000 MXN por persona'),svg);
   }
   new MutationObserver(drawChart).observe(daily,{childList:true});drawChart();
   const reveal=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add('is-entered');reveal.unobserve(entry.target);}}),{threshold:.1});
   document.querySelectorAll('.activity-card').forEach(card=>reveal.observe(card));
+
+  // Keep the early native disclosure in place until an in-progress press can activate it.
+  const earlyStopEvents=new AbortController();
+  let earlyStopPress, resumePresentation;
+  function trackEarlyStop(event){
+    if(!event.isTrusted)return;
+    if(event.type==='pointerdown'){
+      if(!event.isPrimary||event.button!==0)return;
+      const summary=event.target.closest?.('.activity-card :is(.place-story,.practical,.companion) > summary');
+      if(summary)earlyStopPress={id:event.pointerId,summary,activated:false};
+      return;
+    }
+    const pressed=earlyStopPress;
+    if(!pressed)return;
+    if(event.type==='click'){
+      if(event.detail>0&&pressed.summary.contains(event.target))pressed.activated=true;
+      return;
+    }
+    if(event.type==='blur'?event.target!==window:event.pointerId!==pressed.id)return;
+    // Click and native disclosure activation follow release within the input turn.
+    requestAnimationFrame(()=>{
+      if(earlyStopPress!==pressed)return;
+      earlyStopPress=null;
+      resumePresentation?.(pressed.activated?pressed.summary:null);
+    });
+  }
+  for(const type of ['pointerdown','pointerup','pointercancel','click','blur']){
+    addEventListener(type,trackEarlyStop,{capture:true,passive:true,signal:earlyStopEvents.signal});
+  }
+  window.deferStopPresentation=resume=>{
+    delete window.deferStopPresentation;
+    if(!earlyStopPress){
+      earlyStopEvents.abort();
+      return false;
+    }
+    resumePresentation=summary=>{
+      earlyStopEvents.abort();
+      resume(summary);
+    };
+    return true;
+  };
 })();

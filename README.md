@@ -1,14 +1,14 @@
-# Canadá 2027 · Un invierno para nosotros
+# Canadá en febrero · 2027
 
 Itinerario visual de Quebec, Ottawa, Mont-Tremblant y Montreal para febrero de 2027: recorridos por día, transportes, fotografías de lugares, propuestas gastronómicas y presupuesto interactivo en MXN/CAD.
 
 **Sitio:** https://kerife.github.io/canada-2027/
 
-Es una propuesta de viaje en revisión, no una reserva ni una cotización vigente. Horarios, precios, clima y disponibilidad requieren confirmación con cada proveedor.
+Consultamos las tarifas de hospedaje el 15 de diciembre de 2026 para dos adultos en las fechas del viaje. Los hoteles confirman precio y disponibilidad al reservar. Los horarios de invierno y la apertura de los senderos se revisan antes de salir.
 
 ## Uso
 
-Abrir `index.html` en un navegador o visitar el sitio. Las fotografías, estilos, tipografías y calculadora están integrados: no requiere instalación, base de datos ni servicios de pago. Los enlaces a proveedores necesitan conexión. Las elecciones de presupuesto se restablecen al recargar y no se comparten entre dispositivos.
+Abrir `index.html` en un navegador o visitar el sitio. Las fotografías, estilos, tipografías y calculadora están integrados: no requiere instalación, base de datos ni servicios de pago. Los enlaces a proveedores necesitan conexión. Al volver o recargar la misma pestaña, la calculadora recupera los importes si el navegador permite el almacenamiento temporal. Para llevar las cantidades elegidas a otro dispositivo, guarden el presupuesto en PDF.
 
 ## Archivos
 
@@ -31,24 +31,16 @@ Para revertir, recuperar `index.html` de una revisión anterior y guardarlo en u
 
 ## Créditos
 
-Ver [CREDITS.md](CREDITS.md). Las imágenes de terceros conservan sus derechos; no se les atribuye una licencia libre. Las fuentes incluyen sus avisos dentro del HTML.
+Ver [CREDITS.md](CREDITS.md). Cada imagen tiene su propia atribución y licencia, enlazadas en el listado. Las fuentes incluyen sus avisos dentro del HTML.
 
-## Revisión del itinerario
+## Guía del 13 al 25 de febrero de 2027
 
-La propuesta contempla cuatro noches en Quebec, dos en Ottawa y seis en Montreal. La excursión de esquí desde el hotel de Montreal a Tremblant queda para el martes 23, con Mont Royal/Mile End/Plateau el sábado 20, con regreso al mismo hotel, el aniversario se conserva el 22 y Biodôme el 24. El presupuesto comienza como total parcial mientras falten hoteles, traslados o experiencias seleccionadas. North Adventures es candidato, pero su ficha asigna Sutton a principiantes: Tremblant aún requiere confirmación. Alternativa: transporte privado más escuela oficial. Las cotizaciones antiguas de Montreal no aplican. Introducir importes no equivale a reservar.
+Cuatro noches en Quebec, dos en Ottawa y seis en Montreal. La sección de hospedaje permite comparar nueve escenarios para dos, entre ellos cuatro alojamientos del Viejo Quebec. En HI Québec se pueden comparar las cuatro noches juntas con la primera noche por separado. Muestra el total con impuestos, el canal que ofrece cada tarifa y los plazos de cancelación. Las dos combinaciones principales enlazan las tres habitaciones por ciudad y fecha. La consulta del 15 de diciembre situó la combinación Le Voyageur, ByWard Blue Inn y Le Roberval en CAD 1,792.33 para doce noches. Con la habitación privada con baño y desayuno de HI Québec en el casco histórico, el total era CAD 1,869.81. Cambiar sólo ByWard por Alt Hotel Ottawa Downtown costaba CAD 213.53 más y permitía cancelar el día 17 antes de las 16:00 de Ottawa.
 
-Concord Tours se añade como opción turística para revisar: visita a Tremblant sin clases ni equipo. Esquiar sigue siendo una prioridad, con fecha, transporte y coste por resolver. La referencia histórica de precio se retiró de la propuesta activa porque no acredita una tarifa de invierno de 2027. El sábado 20 lleva una nota sobre el contexto regional de Family Day y el receso de NYC; la demanda mayor es una inferencia, no ocupación comprobada.
+El lunes 15 se propone Montmorency si hay visibilidad y el parque abre el mirador elegido. En la entrada baja P1 se ve la caída de frente. El autobús 800 llega cerca de la entrada alta P3, para la vista lateral de la Baronne o el puente. Si el parque reabre el martes 16, pueden mover allí su única visita, volver al centro para almorzar y llegar al hockey. La calculadora permite trasladar ese gasto al martes. La calculadora permite comparar la clase de Tremblant del martes 23 con Stoneham el lunes 15 en lugar de la catarata, o el martes 16 antes del hockey. Esquiar en Stoneham deja libre el 23 en Montreal. La agenda protege el Super Bowl el 14 y el aniversario el 22. Desde la portada se llega a los requisitos de entrada y al verificador oficial de las eTA. Al final de la página se puede descargar el HTML para el viaje o imprimir el presupuesto elegido. El presupuesto también compara los tres tramos interurbanos en VIA con la combinación Orléans, VIA y Maheux.
 
+## Construcción y pruebas
 
-## Revisar el rediseño editorial
+Las fuentes del sitio están en `src/`. Ejecutar `npm run build` para generar el HTML y `npm test` para comprobar las vistas por día y lista, navegación por teclado, presupuesto, accesibilidad y lectura sin conexión. La suite abre un servidor temporal local. Las pruebas de paridad con la edición histórica de noviembre permanecen disponibles con `npm run test:noviembre` en su revisión correspondiente.
 
-La rama `redesign/invierno-editorial` conserva el contenido público y separa la presentación en `src/editorial.css` y `src/editorial.js`. `src/page.html` es la plantilla autocontenida con fotografías y fuentes ya publicadas. No se incorpora el expediente de investigación.
-
-- Abrir `index.html` directamente, incluso sin conexión.
-- Compilar: `npm ci` y `npm run build` (Node 22 o posterior).
-- Servir: `python3 -m http.server 8874 --bind 127.0.0.1`.
-- Probar: `npm test`; otro puerto se indica con `SITE_URL`. Playwright requiere Chromium: `npx playwright install chromium`.
-- Capturas y PDF: `npm run shots`; antes/después y resultados en `baseline/` y `docs/design/after/`.
-- Revisar `DESIGN.md`, `docs/design/RESULTS.md` y `docs/design/CONTENT_FLAGS.md`. No se modificaron las observaciones de contenido.
-
-La etiqueta `pre-redesign` marca el punto original. Esta rama queda para PR en borrador; publicar requiere integrar posteriormente en main.
+La documentación visual histórica sigue en `docs/`. La publicación de cada edición se verifica contra la respuesta pública de GitHub Pages.

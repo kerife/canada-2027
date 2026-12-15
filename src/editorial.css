@@ -530,7 +530,7 @@ summary:focus-visible,a:focus-visible,button:focus-visible { outline-offset:3px;
   .prep-grid { display:grid;grid-template-columns:repeat(3,1fr);gap:20px; }
   .prep-grid p { font-size:10px;line-height:1.6; }
   .prep-check h3 { font-size:23px; }
-  .sources-section { break-before:page; }
+  .sources-section { break-before:auto; }
   .font-licenses { max-height:none;overflow:visible;font-size:8px;white-space:pre-wrap; }
   .credits-list { columns:2; }
   .endnote { padding:16px 0; }
