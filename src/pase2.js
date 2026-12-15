@@ -23,7 +23,9 @@
   document.querySelectorAll('.activity-card').forEach(card=>{
     const story=card.querySelector('.place-story');const practical=card.querySelector('.practical');const companion=card.querySelector('.companion');
     const detail=document.createElement('details');detail.className='stop-details';
-    const summary=document.createElement('summary');summary.dataset.editorialUi='';summary.textContent='Ver detalles de esta parada';detail.append(summary);story.before(detail);
+    const summary=document.createElement('summary');summary.dataset.editorialUi='';summary.textContent='Ver detalles de esta parada';
+    summary.setAttribute('aria-label',summary.textContent+' · '+card.querySelector('.stop-heading').textContent+' · '+card.dataset.day+' de febrero');
+    detail.append(summary);story.before(detail);
     [story,practical,companion].filter(Boolean).forEach(old=>{
       const label=old.querySelector(':scope>summary');const section=document.createElement('section');section.className='stop-subsection';
       const heading=document.createElement('h4');if(label.hasAttribute('data-editorial-ui'))heading.dataset.editorialUi='';
@@ -48,7 +50,10 @@
       const content=document.createDocumentFragment();
       [...text.childNodes].forEach(node=>{if(node===anchor){while(node.firstChild)content.append(node.firstChild);}else content.append(node);});
       const copy=document.createElement('span');copy.className='photo-credit__text';copy.append(content);
-      anchor.replaceChildren(copy);anchor.title=anchor.textContent.replace(/\s+/g,' ').trim();caption.replaceChildren(label,anchor);
+      const credit=[...copy.childNodes].map(node=>node.nodeName==='BR'?' ':node.textContent).join('').replace(/\s*↗\s*$/,'').replace(/\s+/g,' ').trim();
+      anchor.replaceChildren(copy);anchor.title=credit;
+      anchor.setAttribute('aria-label',credit+' · Fuente de la fotografía');
+      caption.replaceChildren(label,anchor);
     }else {caption.replaceChildren(label,...text.childNodes);}
   });
   document.querySelectorAll('#actualizacion .review-decision').forEach(detail=>{
@@ -62,18 +67,35 @@
   });
   const values=['total-person','total-couple'].map(id=>{
     const original=document.getElementById(id);const amount=document.createElement('p');amount.className='summary-amount';amount.dataset.editorialUi='';
-    const missing=document.createElement('p');missing.className='summary-missing fine';missing.dataset.editorialUi='';original.after(amount,missing);return {amount,missing};
+    const number=document.createTextNode('');
+    const unit=document.createElement('span');unit.className='visually-hidden';amount.append(number,unit);
+    const missing=document.createElement('p');missing.className='summary-missing fine';missing.dataset.editorialUi='';original.after(amount,missing);return {amount,missing,number,unit};
   });
+  const exactTotal=document.getElementById('exact-total');
+  const previousStatus=document.getElementById('budget-live');
+  previousStatus.removeAttribute('role');previousStatus.removeAttribute('aria-live');previousStatus.setAttribute('aria-hidden','true');
+  const knownStatus=document.createElement('p');knownStatus.id='budget-known-live';
+  knownStatus.className='visually-hidden';knownStatus.dataset.editorialUi='';
+  knownStatus.setAttribute('role','status');knownStatus.setAttribute('aria-live','polite');knownStatus.setAttribute('aria-atomic','true');
+  previousStatus.after(knownStatus);
   function showKnownAmounts(){
     // Reuse the already-rendered exact output, including its reserve and rounding.
-    const exact=document.getElementById('exact-total').textContent.match(/: ([^:]+)\/persona y ([^:]+)\/pareja\.$/);
+    const exact=exactTotal.textContent.match(/: ([^:]+)\/persona y ([^:]+)\/pareja\.$/);
     const pending=document.querySelectorAll('#pending-costs li').length;
+    const missing=pending===1?'Falta 1 concepto por cotizar':`Faltan ${pending} conceptos por cotizar`;
     values.forEach((view,index)=>{
-      view.amount.textContent=exact?exact[index+1]:'—';
-      view.missing.textContent=pending?`Faltan ${pending} conceptos por cotizar`:'Todos los conceptos seleccionados tienen importe.';
+      view.number.textContent=exact?exact[index+1]:'—';
+      view.unit.textContent=exact?(index?' MXN para dos':' MXN por persona'):'';
+      view.missing.textContent=pending?missing:'Todos los conceptos seleccionados tienen importe.';
     });
+    const status=exact?[
+      pending?'Total parcial.':'Estimación completa.',
+      `Con la reserva del 10%, ${exact[1].replace(/^\$/,'')} MXN por persona y ${exact[2].replace(/^\$/,'')} MXN para dos.`,
+      pending?missing+'.':'Todos los conceptos seleccionados tienen importe.'
+    ].join(' '):previousStatus.textContent;
+    if(knownStatus.textContent!==status)knownStatus.textContent=status;
   }
-  new MutationObserver(showKnownAmounts).observe(document.getElementById('exact-total'),{childList:true,subtree:true});showKnownAmounts();
+  new MutationObserver(showKnownAmounts).observe(exactTotal,{childList:true,subtree:true});showKnownAmounts();
   document.querySelectorAll('.state-badge').forEach(badge=>{
     const text=badge.textContent;if(!text.startsWith('[')||!text.endsWith(']'))return;
     const opening=document.createElement('span'),label=document.createElement('span'),closing=document.createElement('span');
@@ -85,7 +107,9 @@
     const terms=[...body.querySelectorAll(':scope>details')].find(n=>n!==about&&n!==quality);
     const room=body.querySelector(':scope>p:not(.eyebrow):not(.fine)'),quote=body.querySelector(':scope>p.fine');
     const detail=document.createElement('details');detail.className='hotel-details';
-    const summary=document.createElement('summary');summary.dataset.editorialUi='';summary.textContent='Ver detalles del alojamiento';detail.append(summary);about.before(detail);
+    const summary=document.createElement('summary');summary.dataset.editorialUi='';summary.textContent='Ver detalles del alojamiento';
+    summary.setAttribute('aria-label',summary.textContent+' · '+body.querySelector('.hotel-name').textContent);
+    detail.append(summary);about.before(detail);
     [about,quality,terms].forEach((old,index)=>{
       const section=document.createElement('section');section.className='hotel-subsection';const heading=document.createElement('h5');const label=old.querySelector(':scope>summary');
       if(label.hasAttribute('data-editorial-ui'))heading.dataset.editorialUi='';
@@ -119,7 +143,7 @@
   const infoTitle=document.createElement('summary');infoTitle.dataset.editorialUi='';infoTitle.textContent='Información del itinerario';info.append(infoTitle);
   info.append(heading.querySelector(':scope>p'),heading.nextElementSibling);
   info.append(document.getElementById('actualizacion'));
-  itinerary.querySelector('.itinerary-dock').after(info);
+  dock.before(info);
   function revealInformation(){
     const target=document.getElementById(location.hash.slice(1));
     if(target && info.contains(target)){
@@ -128,7 +152,7 @@
       const summary=target.tagName==='DETAILS'?target.querySelector(':scope>summary'):null;
       const anchor=summary||target;
       if(summary)summary.focus({preventScroll:true});
-      scrollTo({top:scrollY+anchor.getBoundingClientRect().top-itineraryHeaderOffset(),behavior:'instant'});
+      scrollTo({top:scrollY+anchor.getBoundingClientRect().top-header.offsetHeight-8,behavior:'instant'});
     }
   }
   addEventListener('hashchange',revealInformation);
@@ -158,8 +182,8 @@
   });
   function scrollAgenda(){
     // A sticky toolbar's visual rectangle is not its place in the document.
-    const margin=parseFloat(getComputedStyle(heading).marginBottom)||0;
-    const top=heading.getBoundingClientRect().bottom+scrollY+margin-document.querySelector('.topbar').offsetHeight-12;
+    const margin=parseFloat(getComputedStyle(info).marginBottom)||0;
+    const top=info.getBoundingClientRect().bottom+scrollY+margin-document.querySelector('.topbar').offsetHeight-12;
     scrollTo({top,behavior:'instant'});
   }
   function remember(){states[view]=new Set(stopDetails.filter(n=>n.open));}
@@ -170,7 +194,7 @@
     const button=document.createElement('button');button.type='button';button.textContent=text;
     button.addEventListener('click',()=>{states.list=new Set(open?stopDetails:[]);restore();});actions.append(button);
   });
-  info.after(actions);
+  dock.after(actions);
   itinerary.querySelectorAll('.day-header').forEach(header=>{
     const copy=header.querySelector('p:not(.eyebrow)');if(!copy)return;
     const context=document.createElement('section');context.className='stop-subsection day-context';
@@ -221,9 +245,9 @@
   const mobileOriginal=document.getElementById('mobile-total');mobileOriginal.classList.add('visually-hidden');
   const mobileAmount=document.createElement('strong');mobileAmount.className='mobile-known';mobileAmount.dataset.editorialUi='';mobileOriginal.after(mobileAmount);
   const perPerson=document.createElement('span');perPerson.className='mobile-known-label';perPerson.dataset.editorialUi='';perPerson.textContent='Conocido / persona · MXN';mobileAmount.before(perPerson);
-  const barLink=bar.querySelector('a');barLink.textContent='Ver detalle';
-  function syncKnownSummary(){mobileAmount.textContent=values[0].amount.textContent||'—';}
-  new MutationObserver(syncKnownSummary).observe(values[0].amount,{childList:true});syncKnownSummary();
+  const barLink=bar.querySelector('a');barLink.textContent='Ver detalle';barLink.setAttribute('aria-label','Ver detalle del presupuesto');
+  function syncKnownSummary(){mobileAmount.textContent=values[0].number.textContent||'—';}
+  new MutationObserver(syncKnownSummary).observe(values[0].number,{characterData:true});syncKnownSummary();
   const narrow=matchMedia('(max-width:1023px)');let frame;
   function updateBar(){
     frame=null;const b=budget.getBoundingClientRect(),s=summary.getBoundingClientRect();

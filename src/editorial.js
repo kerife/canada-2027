@@ -68,10 +68,9 @@
     const text=document.createElement('div');text.className='credit-text';
     while(caption.firstChild)text.append(caption.firstChild);details.append(text);caption.append(details);
   });
-  document.querySelectorAll('a.source').forEach((link,index)=>{
-    const context=link.closest('.activity-card,.hotel-card,.transport,.restaurant,.sources-grid>div');
-    const heading=context?.querySelector('h3,h4,.period,strong');
-    link.setAttribute('aria-label',link.textContent.trim()+': '+(heading?.textContent.trim()||'fuentes del viaje')+' · enlace '+(index+1));
+  document.querySelectorAll('.restaurant a.source:not([aria-label])').forEach(link=>{
+    const heading=link.closest('.restaurant').querySelector('h3,h4');
+    if(heading)link.setAttribute('aria-label',link.textContent.trim()+' · '+heading.textContent.trim());
   });
   const review=document.getElementById('actualizacion');
   [...review.querySelectorAll('details')].find(detail=>detail.querySelector('summary')?.textContent.includes('30, 14, 7 y 2 días'))?.classList.add('prep-timeline');
@@ -100,13 +99,26 @@
     if(description){const more=document.createElement('details');more.className='hotel-description';more.append(ui('summary','','Sobre este alojamiento'));description.before(more);more.append(description);}
   });
   const budget=document.getElementById('presupuesto');
+  budget.querySelectorAll('.budget-config label[for]').forEach(label=>{
+    const help=label.querySelector('.fine');
+    const title=label.firstChild;
+    if(!help||title.nodeType!==Node.TEXT_NODE)return;
+    const input=label.control,name=document.createElement('span');
+    name.id=input.id+'-label';title.before(name);name.append(title);
+    input.setAttribute('aria-labelledby',name.id);
+    if(!help.id)help.id=input.id+'-help';
+    if(!input.hasAttribute('aria-describedby'))input.setAttribute('aria-describedby',help.id);
+  });
   let previous='';
   budget.querySelectorAll('.budget-options tbody tr').forEach(row=>{
     if(row.dataset.category!==previous){
       const group=ui('tr','budget-group');const cell=ui('td','',row.dataset.category);cell.colSpan=3;group.append(cell);row.before(group);previous=row.dataset.category;
     }
     const note=row.querySelector('.option-note');const source=row.querySelector('a.source');
-    const detail=document.createElement('details');detail.className='option-evidence';detail.append(ui('summary','','Evidencia y condiciones'));note.before(detail);detail.append(note,source);
+    const detail=document.createElement('details');detail.className='option-evidence';
+    const summary=ui('summary','','Evidencia y condiciones');
+    summary.setAttribute('aria-label',summary.textContent+' · '+row.dataset.name);
+    detail.append(summary);note.before(detail);detail.append(note,source);
     const select=row.querySelector('.people');
     const stepper=document.createElement('div');stepper.className='people-stepper';select.before(stepper);
     const minus=ui('button','step-minus','−'),plus=ui('button','step-plus','+');minus.type=plus.type='button';

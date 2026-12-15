@@ -31,4 +31,4 @@ Las fotografías de archivo corresponden a los lugares que aparecen en la guía.
 
 ## Tipografías
 
-Newsreader y Plus Jakarta Sans de Google Fonts se incluyen bajo la SIL Open Font License 1.1. Los avisos completos acompañan las fuentes en el HTML.
+Newsreader y Atkinson Hyperlegible Next de Google Fonts se incluyen bajo la SIL Open Font License 1.1. Los avisos completos acompañan las fuentes en el HTML.

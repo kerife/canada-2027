@@ -16,5 +16,14 @@ try{
  await page.locator('[data-itinerary-view=day]').click();assert.ok(await page.locator('#day-25').isVisible());
  const widths=[];
  for(const width of [320,390,768,1024,1440]){await page.setViewportSize({width,height:900});const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth);widths.push({width,overflow});assert.equal(overflow,false,`Desbordamiento a ${width}`);}
+ await page.emulateMedia({forcedColors:'active'});
+ for(const [selected,unselected] of [
+  ['.date-tabs [aria-selected=true]','.date-tabs [aria-selected=false]'],
+  ['.view-switch [aria-pressed=true]','.view-switch [aria-pressed=false]']
+ ]){
+  const decoration=el=>getComputedStyle(el).textDecorationLine;
+  assert.match(await page.locator(selected).evaluate(decoration),/underline/);
+  assert.doesNotMatch(await page.locator(unselected).first().evaluate(decoration),/underline/);
+ }
  await save('tabs.json',{days:13,views:2,widths});console.log('PASS 13 fechas, clic, flechas, Home/End, dos vistas y cinco anchos');
 }finally{await browser.close();}

@@ -23,8 +23,8 @@ Espaciado 4/8/12/16/24/32/48/64/96 px. Radio 4 px; sin sombras decorativas neces
 |---|---|---|---|
 | display | Newsreader | clamp(3.4rem, 7.8vw, 8rem) | Portada |
 | headline | Newsreader | clamp(2.4rem, 5.1vw, 4.4rem) | Secciones |
-| body | Plus Jakarta Sans | 15–16 px / 1.75 | Descripciones |
-| caption | Plus Jakarta Sans | 11–13 px / 1.6 | Fuentes, evidencia y controles |
+| body | Atkinson Hyperlegible Next | 15–16 px / 1.75 | Descripciones |
+| caption | Atkinson Hyperlegible Next | 11–13 px / 1.6 | Fuentes, evidencia y controles |
 
 ## Evidencia
 

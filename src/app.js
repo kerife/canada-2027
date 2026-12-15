@@ -58,6 +58,10 @@
   dateTabs.removeAttribute('data-initializing');
   const rows=Array.from(document.querySelectorAll('.budget-options tbody tr'));
   const skiSelector=$('ski-destination');
+  const quebecHotelInput=$('amount-quebec-hotel');
+  const train13Input=$('train-13-total');
+  const airport25Select=$('airport-25');
+  let quebecHotelSplit=null;
   const skiIds=Object.values(TravelBudget.skiOptions).map(option=>option.id);
   function collectItems(){return rows.map(row=>({name:row.dataset.name,category:row.dataset.category,amount:row.querySelector('.cost-input')?.value ?? Number(row.dataset.amount),people:Number(row.querySelector('.people').value),selected:row.querySelector('.option-check').checked,day:Number(row.dataset.day),id:row.dataset.id}));}
   function renderBudget(){
@@ -77,15 +81,18 @@
       row.querySelector('.people').disabled=!selected || isSki || TravelBudget.requiredRoute.some(r=>r.id===id);
     });
     const invalid=rows.find(row=>!row.hidden && row.querySelector('.option-check').checked && row.querySelector('.cost-input') && !row.querySelector('.cost-input').checkValidity());
-    if(invalid){$('input-error').textContent='Revisa el importe de '+invalid.dataset.name+': debe ser un número no negativo, con hasta dos decimales.';$('input-error').hidden=false;return;}
+    if(invalid){$('input-error').textContent='Revisa el importe de '+invalid.dataset.name+': revisa el rango y los decimales. Para una habitación compartida se admite medio centavo por persona.';$('input-error').hidden=false;return;}
     if(!$('hotel-scenario').checkValidity()){$('input-error').textContent='Introduce un total de alojamiento válido en CAD para seis noches.';$('input-error').hidden=false;return;}
+    if(!train13Input.checkValidity()){$('input-error').textContent='Revisa el importe del tren del 13 para dos en CAD. Usa un importe igual o mayor a cero, con hasta dos decimales.';$('input-error').hidden=false;return;}
     const insuranceInput=$('insurance-total');
     if(!insuranceInput.checkValidity()){$('input-error').textContent='Revisa la prima del seguro para dos en CAD. Usa un importe igual o mayor a cero, con hasta dos decimales.';$('input-error').hidden=false;return;}
     const insuranceTotal=insuranceInput.value===''?null:Number(insuranceInput.value);
+    const train13Total=train13Input.value===''?null:Number(train13Input.value);
     $('input-error').hidden=true;
     const rawItems=collectItems(), items=TravelBudget.routeItems(rawItems,skiDestination), hotelValue=$('hotel-scenario').value;
     const montrealHotelTotal=hotelValue===''?null:Number(hotelValue);
-    const result=TravelBudget.calculate({fx:baseFx,fxBuffer,montrealHotelTotal,insuranceTotal,items:rawItems,skiDestination});
+    const result=TravelBudget.calculate({fx:baseFx,fxBuffer,montrealHotelTotal,insuranceTotal,train13Total,airport25:airport25Select.value,items:rawItems,skiDestination});
+    const {airport25,urbanPerPerson}=result.transport;
     const partial=result.isPartial;
     const reserveLabel=partial?'Reserva · 10% sobre importe conocido':'Reserva · 10%';
     $('total-person').textContent=partial?'Total parcial':approx(result.perPerson);
@@ -96,16 +103,25 @@
     const diff=result.daily-3000;
     $('comparison').textContent=partial?'El promedio final queda pendiente hasta cotizar los conceptos seleccionados de la nueva ruta.':'Promedio de '+mx(result.daily)+'/persona/día; '+mx(Math.abs(diff))+(diff>=0?' por encima':' por debajo')+' de la referencia flexible.';
     const quebecHotelAmount=items.find(item=>item.id==='quebec-hotel').amount;
-    const base=[['Quebec · 4 noches',quebecHotelAmount===''||quebecHotelAmount===null?null:Number(quebecHotelAmount)],['Montreal · 6 noches',montrealHotelTotal===null?null:montrealHotelTotal/2],['Comidas · 13 días',650],['Tren Montreal–Quebec · 13 feb',120],['Transporte local · provisión por revisar',147.73],['Ropa y datos/lavandería',305],['Seguro del viaje',insuranceTotal===null?null:insuranceTotal/2]];
-    $('base-costs').innerHTML=base.map(([name,value])=>`<div class="base-row"><span>${name}<small class="original-price">${value===null?'Por cotizar':cad(value)+' CAD / persona'}</small></span><strong>${value===null?'Pendiente':mx(value*fx)}</strong></div>`).join('');
+    const base=[
+      ['Quebec · 4 noches',quebecHotelAmount===''||quebecHotelAmount===null?null:Number(quebecHotelAmount)],
+      ['Montreal · 6 noches',montrealHotelTotal===null?null:montrealHotelTotal/2],
+      ['Comidas · 13 días',650],
+      ['Tren Montreal–Quebec · 13 feb',train13Total===null?null:train13Total/2,train13Total===null?null:cad(train13Total)+' CAD / pareja'],
+      ['Transporte urbano · provisión',urbanPerPerson],
+      [airport25.label+' · 25 feb',airport25.total/2],
+      ['Ropa y datos/lavandería',305],
+      ['Seguro del viaje',insuranceTotal===null?null:insuranceTotal/2]
+    ];
+    $('base-costs').innerHTML=base.map(([name,value,originalPrice])=>`<div class="base-row"><span>${name}<small class="original-price">${value===null?'Por cotizar':originalPrice??cad(value)+' CAD / persona'}</small></span><strong>${value===null?'Pendiente':mx(value*fx)}</strong></div>`).join('');
     const names={Alojamiento:'Alojamiento',Comidas:'Comidas',Transporte:'Transporte','Ropa, seguro y datos':'Ropa, seguro y datos',Experiencias:'Experiencias',Aniversario:'Aniversario'};
-    $('category-totals').innerHTML='<p class="fine">Subtotales por persona · MXN</p>'+Object.entries(result.categories).map(([name,value])=>{const unpriced=(name==='Ropa, seguro y datos'&&insuranceTotal===null)||items.some(i=>i.selected&&i.category===name&&(i.amount===''||i.amount===null));const hotelPending=name==='Alojamiento'&&montrealHotelTotal===null;return `<div class="base-row"><span>${names[name]||name}</span><strong>${unpriced&&value===0?'Por cotizar':mx(value/2*fx)+(unpriced||hotelPending?' + pendiente':'')}</strong></div>`;}).join('')+`<div class="base-row"><span>${reserveLabel}</span><strong>${mx(result.reserve*fx)}</strong></div>`;
+    $('category-totals').innerHTML='<p class="fine">Subtotales por persona · MXN</p>'+Object.entries(result.categories).map(([name,value])=>{const unpriced=(name==='Ropa, seguro y datos'&&insuranceTotal===null)||(name==='Transporte'&&train13Total===null)||items.some(i=>i.selected&&i.category===name&&(i.amount===''||i.amount===null));const hotelPending=name==='Alojamiento'&&montrealHotelTotal===null;return `<div class="base-row"><span>${names[name]||name}</span><strong>${unpriced&&value===0?'Por cotizar':mx(value/2*fx)+(unpriced||hotelPending?' + pendiente':'')}</strong></div>`;}).join('')+`<div class="base-row"><span>${reserveLabel}</span><strong>${mx(result.reserve*fx)}</strong></div>`;
     $('pending-costs').replaceChildren();
     const warning=document.createElement('strong');
     warning.textContent=partial?'Total parcial: faltan '+result.pending.length+' importes.':'Todos los conceptos seleccionados tienen importe de planificación.';
     $('pending-costs').append(warning);
     if(result.pending.length){const list=document.createElement('ul');result.pending.forEach(name=>{const li=document.createElement('li');li.textContent=name;list.append(li);});$('pending-costs').append(list);}
-    const caption=document.createElement('p');caption.textContent='Este cálculo usa importes de planificación. Incluye las provisiones editables de VIA. Quebec y Ottawa se ingresan por persona y por estancia, Montreal por habitación y el esquí por persona con clase, equipo, acceso y traslados.';$('pending-costs').append(caption);
+    const caption=document.createElement('p');caption.textContent='Este cálculo usa importes de planificación. El tren del 13 se ingresa por pareja y los otros trenes por persona. Quebec y Ottawa se ingresan por persona y por estancia, Montreal por habitación y el esquí por persona con clase, equipo, acceso y traslados.';$('pending-costs').append(caption);
     $('exact-total').innerHTML=`<p class="fine">${partial?'Importe conocido, no total final: ':''}subtotal ${cad(result.subtotal)} CAD/persona + reserva ${cad(result.reserve)} CAD = ${cad(result.totalCAD)} CAD/persona. Cambio base ${baseFx} + ${fxBuffer*100}% de holgura = ${fx} MXN/CAD: ${mx(result.perPerson,2)}/persona y ${mx(result.couple,2)}/pareja.</p>`;
     $('fx-breakdown').textContent='Cambio base '+baseFx+' MXN/CAD; protegido '+fx+' MXN/CAD. Incremento cambiario sobre importe conocido: '+mx(result.fxIncrement,2)+'/persona. Reserva operativa del 10% aplicada una sola vez en CAD.';
     rows.filter(row=>!row.hidden).forEach(row=>{
@@ -117,18 +133,21 @@
     const selected=items.filter(i=>i.selected);
     $('daily-costs').innerHTML=daily.map(d=>{
       const day=Number(d.fecha.slice(-2));
-      let amount=(d.hotel_CAD_pp??0)+d.comidas_CAD_pp+(d.tren_CAD_pp??0)+d.local_CAD_pp;
-      let dayPending=day>=19&&day<=24&&montrealHotelTotal===null;
+      const trainPerPerson=day===13?(train13Total??0)/2:(d.tren_CAD_pp??0);
+      const localPerPerson=day===25?airport25.total/2:d.local_CAD_pp;
+      let amount=(d.hotel_CAD_pp??0)+d.comidas_CAD_pp+trainPerPerson+localPerPerson;
+      let dayPending=(day===13&&train13Total===null)||(day>=19&&day<=24&&montrealHotelTotal===null);
       if(day>=19&&day<=24&&montrealHotelTotal!==null)amount+=montrealHotelTotal/2/6;
       selected.forEach(i=>{
-        const allocation=TravelBudget.itemAllocation(i,day);
+        const allocation=TravelBudget.itemAllocation(i,day,quebecHotelSplit);
         if(!allocation)return;
         if(!priced(i)){dayPending=true;return;}
         amount+=Number(i.amount)*i.people/2*allocation;
       });
       const total=amount*fx,excess=Math.max(0,total-3000);
-      const reasons={13:'Tren, llegada y noche de Carnaval',14:'Carnaval y Super Bowl',15:skiDestination==='stoneham'?'Stoneham · clase y traslado':'Quebec · casco histórico y Montmorency si se añade',16:'Museo y hockey',17:'Quebec–Ottawa y alojamiento',18:'Ottawa · segunda noche',19:'Tren Ottawa–Montreal y hotel',20:'Mont Royal y barrios · fin de semana',21:'Viejo Montreal',22:'Nuestro aniversario',23:skiDestination==='stoneham'?'Montreal · día libre':'Tremblant · clase y traslado',24:'Biodôme y Hochelaga',25:'Traslado directo a YUL'};
-      const reason=reasons[day]||'Hotel, comidas y movilidad local';
+      const reasons={13:'Tren, llegada y noche de Carnaval',14:'Carnaval y Super Bowl',15:skiDestination==='stoneham'?'Stoneham · clase y traslado':'Quebec · casco histórico y Montmorency si se añade',16:'Museo y hockey',17:'Quebec–Ottawa y alojamiento',18:'Ottawa · segunda noche',19:'Tren Ottawa–Montreal y hotel',20:'Mont Royal y barrios · fin de semana',21:'Viejo Montreal',22:'Nuestro aniversario',23:skiDestination==='stoneham'?'Montreal · día libre':'Tremblant · clase y traslado',24:'Biodôme y Hochelaga',25:airport25.label};
+      let reason=reasons[day]||'Hotel, comidas y movilidad local';
+      if(quebecHotelSplit&&day>=13&&day<=16)reason+=day===13?' · Primera noche separada':' · Hotel prorrateado';
       const dailyPrice=dayPending?`Total parcial<small class="original-price">${mx(total)} ya incluidos</small>`:mx(total);
       const dailyExcess=excess>0?(dayPending?'<span class="visually-hidden">Al menos </span><span aria-hidden="true">≥ </span>':'+')+mx(excess):'—';
       return `<tr class="${excess>0?'over':''}"><th scope="row">${day} feb<span class="mobile-reason">${reason}</span></th><td>${dailyPrice}</td><td>${dailyExcess}</td><td>${reason}${dayPending?' · importes pendientes':''}</td></tr>`;
@@ -136,13 +155,20 @@
     $('budget-live').textContent=partial?'Total parcial: '+result.pending.length+' importes pendientes.':'Escenario '+mx(result.perPerson)+' pesos por persona, '+mx(result.couple)+' por pareja.';
 
   }
+  function halfRoomPrice(roomTotal){
+    const cents=Math.round(Number(roomTotal)*100);
+    return (cents/200).toFixed(cents%2===0 ? 2 : 3);
+  }
   const hotelReference=$('hotel-reference');
   const hotelScenario=$('hotel-scenario');
   document.querySelectorAll('.hotel-calculate').forEach(button=>{
     button.hidden=false;
     button.addEventListener('click',()=>{
-      $('amount-quebec-hotel').value=(Number(button.dataset.quebec)/2).toFixed(2);
-      $('amount-ottawa-hotel').value=(Number(button.dataset.ottawa)/2).toFixed(2);
+      quebecHotelSplit=button.hasAttribute('data-quebec-first-night')
+        ? [Number(button.dataset.quebecFirstNight),Number(button.dataset.quebecLastThreeNights)]
+        : null;
+      quebecHotelInput.value=halfRoomPrice(button.dataset.quebec);
+      $('amount-ottawa-hotel').value=halfRoomPrice(button.dataset.ottawa);
       hotelScenario.value=button.dataset.montreal;
       hotelReference.value=button.dataset.montreal;
       renderBudget();
@@ -150,13 +176,23 @@
       $('budget-summary').scrollIntoView({block:'start'});
     });
   });
+  quebecHotelInput.addEventListener('input',()=>{quebecHotelSplit=null;});
   hotelReference.addEventListener('input',()=>{hotelScenario.value=hotelReference.value;});
   hotelScenario.addEventListener('input',()=>{
     if(hotelScenario.value!==hotelReference.value)hotelReference.value='';
   });
+  const museumOptions=[$('option-mcq'),$('option-mnbaq')];
+  for(const option of museumOptions){
+    option.addEventListener('input',()=>{
+      if(option.checked) museumOptions.find(other=>other!==option).checked=false;
+    });
+  }
   document.querySelectorAll('#presupuesto input,#presupuesto select').forEach(control=>control.addEventListener('input',renderBudget));
   $('reset-budget').addEventListener('click',()=>{
+    quebecHotelSplit=null;
     $('insurance-total').value=$('insurance-total').defaultValue;$('fx').value=$('fx').defaultValue;$('fx-buffer').value='.05';hotelScenario.value='';hotelReference.value='';skiSelector.value='tremblant';
+    train13Input.value=train13Input.defaultValue;
+    airport25Select.value='taxi';
     rows.forEach(row=>{row.querySelector('.option-check').checked=row.dataset.default==='true';row.querySelector('.people').value='2';const input=row.querySelector('.cost-input');if(input)input.value=input.defaultValue;});renderBudget();
   });
   renderBudget();
