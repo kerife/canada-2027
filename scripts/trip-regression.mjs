@@ -322,6 +322,16 @@ try {
   const baseTremblant=await dayCost(23);
   const baseMonday=await dayCost(15);
   const fallsByBus=subtotal(await page.locator('#exact-total').textContent());
+  const fallsDate=page.getByRole('combobox',{name:'Fecha del paseo a Montmorency'});
+  await fallsDate.selectOption('16');
+  assert.equal(subtotal(await page.locator('#exact-total').textContent()),fallsByBus);
+  assert.notEqual(await dayCost(15),baseMonday);
+  assert.notEqual(await dayCost(16),baseMuseum);
+  assert.equal(await dayCost(23),baseTremblant);
+  assert.match(await page.locator('#daily-costs').textContent(),/Montmorency, museo y hockey/);
+  await fallsDate.selectOption('15');
+  assert.equal(await dayCost(15),baseMonday);
+  assert.equal(await dayCost(16),baseMuseum);
   await page.getByRole('button',{name:'Vista frontal · taxi desde Le Voyageur',exact:true}).click();
   assert.equal(await fallsAmount.inputValue(),'44.50');
   assert.equal(Math.round((subtotal(await page.locator('#exact-total').textContent())-fallsByBus)*100),2452);
@@ -331,7 +341,10 @@ try {
   assert.equal(Math.round((subtotal(await page.locator('#exact-total').textContent())-fallsByBus)*100),3152);
   await skiFromMontreal.click();
   assert.equal(await fallsAmount.inputValue(),'51.50');
+  await fallsDate.selectOption('16');
   await tuesdaySki.click();
+  assert.equal(await fallsDate.inputValue(),'15');
+  assert.equal(await fallsDate.isDisabled(),true);
   assert.equal(await page.locator('#ski-destination').inputValue(),'stoneham-16');
   assert.equal(await page.locator('#amount-stoneham-16-tour').inputValue(),'208.22');
   assert.equal(await page.locator('#option-montmorency').isChecked(),true);
@@ -406,7 +419,7 @@ try {
   await page.locator('#reset-budget').click();
   for(const id of ['anniversary','superbowl']) assert.equal(await page.locator('#amount-'+id).inputValue(),'');
   await page.getByRole('button',{name:'Ver presupuesto con las tres tarifas de Booking'}).click();
-  assert.match(await page.locator('#exact-total').textContent(),/53,010\.79/);
+  assert.match(await page.locator('#exact-total').textContent(),/52,963\.08/);
   for(const [selector, amount] of rows) await page.locator(selector).fill(amount);
   const after=await page.locator('#exact-total').textContent();
   assert.equal(Math.round((subtotal(after)-subtotal(original))*100),144450);

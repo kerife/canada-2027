@@ -3,7 +3,7 @@ import {open} from './common.mjs';
 
 const performances = [
   ['aura-quebec', 15, 85.08], ['nikamu', 17, 82], ['symbio', 18, 40],
-  ['danza-ottawa', 18, 66], ['danza-montreal-23', 23, 98], ['danza-montreal-24', 24, 118],
+  ['danza-ottawa', 18, 66], ['mercure-cine', 20, 34.50], ['danza-montreal-23', 23, 98], ['danza-montreal-24', 24, 118],
 ];
 
 async function dailyAmounts(page) {
@@ -94,4 +94,4 @@ for (const width of [320, 375, 1440]) {
     await browser.close();
   }
 }
-console.log('Seis funciones verificadas en pantalla móvil y de escritorio, con fechas, importes y selección compatibles.');
+console.log('Siete funciones verificadas en pantalla móvil y de escritorio, con fechas, importes y selección compatibles.');

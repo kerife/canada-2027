@@ -73,6 +73,8 @@
   dateTabs.removeAttribute('data-initializing');
   const rows=Array.from(document.querySelectorAll('.budget-options tbody tr'));
   const skiSelector=$('ski-destination');
+  const fallsDate=$('montmorency-day');
+  const fallsCheck=$('option-montmorency');
   const quebecHotelInput=$('amount-quebec-hotel');
   const train13Input=$('train-13-total');
   const clothingInput=$('clothing-total');
@@ -83,6 +85,9 @@
   function renderBudget(){
     const skiDestination=skiSelector.value;
     const activeSki=TravelBudget.skiOptions[skiDestination];
+    if(activeSki.day!==23)fallsDate.value='15';
+    fallsDate.disabled=!fallsCheck.checked||activeSki.day!==23;
+    fallsCheck.closest('tr').dataset.day=fallsDate.value;
     const baseFx=Number($('fx').value),fxBuffer=Number($('fx-buffer').value);
     const fx=Math.round(baseFx*(1+fxBuffer)*100)/100;
     if(!$('fx').value || !$('fx').checkValidity()){$('input-error').textContent='Introduce un tipo de cambio válido entre 1 y 100 MXN por CAD. Se conserva el último cálculo válido.';$('input-error').hidden=false;return;}
@@ -174,6 +179,10 @@
       const total=amount*fx,excess=Math.max(0,total-3000);
       const reasons={13:'Llegada a Quebec y noche de Carnaval',14:'Carnaval y Super Bowl',15:activeSki.day===15?'Stoneham · clase y traslado':'Quebec · casco histórico y Montmorency si se añade',16:activeSki.day===16?'Stoneham y regreso para el hockey':'Museo y hockey',17:'Quebec–Ottawa y alojamiento',18:'Ottawa · segunda noche',19:'Ottawa–Montreal y hotel',20:'Mont Royal y barrios · fin de semana',21:'Viejo Montreal',22:'Nuestro aniversario',23:activeSki.day===23?'Tremblant · clase y traslado':'Montreal · día libre',24:'Biodôme y Hochelaga',25:airport25.label};
       let reason=reasons[day]||'Hotel, comidas y movilidad local';
+      if(fallsCheck.checked&&fallsDate.value==='16'){
+        if(day===15)reason='Quebec · Parlamento y casco histórico';
+        if(day===16)reason='Montmorency, museo y hockey';
+      }
       if(quebecHotelSplit&&day>=13&&day<=16)reason+=day===13?' · Primera noche separada':' · Hotel prorrateado';
       const dailyPrice=dayPending?`Total parcial<small class="original-price">${mx(total)} ya incluidos</small>`:mx(total);
       const dailyExcess=excess>0?(dayPending?'<span class="visually-hidden">Al menos </span><span aria-hidden="true">≥ </span>':'+')+mx(excess):'—';
@@ -281,6 +290,7 @@
   budgetControls.forEach(control=>control.addEventListener('input',renderBudget));
   $('reset-budget').addEventListener('click',()=>{
     quebecHotelSplit=null;
+    fallsDate.value='15';
     $('insurance-total').value=$('insurance-total').defaultValue;$('fx').value=$('fx').defaultValue;$('fx-buffer').value='.05';hotelScenario.value='';hotelReference.value='';skiSelector.value='tremblant';
     clothingInput.value=clothingInput.defaultValue;
     train13Input.value=train13Input.defaultValue;

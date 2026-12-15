@@ -175,16 +175,20 @@
   const transferChoices=document.getElementById('billetes-interurbanos');
   document.getElementById('detalle-provisiones').before(transferChoices);
   transferChoices.open=false;
+  const shareableSections='#hoteles,#presupuesto';
+  const hotelCityHeading='.hotel-city-head h3';
   function isInformationTarget(target){
-    return target && (target===transferChoices || target.id==='funciones-con-boleto' || info.contains(target));
+    return target && (target===transferChoices || target.id==='funciones-con-boleto' ||
+      target.matches(shareableSections) || target.matches(hotelCityHeading) || info.contains(target));
   }
+  const stopOrStay='.day-stay-link,#hi-reservas,#condiciones-hoteles,.stop-details > summary';
   function revealInformation(){
     const target=document.getElementById(location.hash.slice(1));
     if(target?.matches('.print-day')){
       dock.querySelector(`[role="tab"][aria-controls="${target.id}"]`).click();
       return;
     }
-    if(target?.matches('.day-stay-link,#hi-reservas,#condiciones-hoteles,.stop-details > summary')){
+    if(target?.matches(stopOrStay)){
       const day=target.closest('.print-day');
       if(day?.hidden) document.getElementById(day.getAttribute('aria-labelledby')).click();
       if(!target.matches('summary')) target.closest('details').open=true;
@@ -195,27 +199,74 @@
       for(let detail=target.closest('details');detail;detail=detail.parentElement.closest('details')) detail.open=true;
       const summary=target.tagName==='DETAILS'?target.querySelector(':scope>summary'):null;
       const anchor=summary||target;
-      if(anchor.matches('a,summary'))anchor.focus({preventScroll:true});
+      if(anchor.matches('a,summary')||anchor.matches(hotelCityHeading))anchor.focus({preventScroll:true});
       scrollTo({top:scrollY+anchor.getBoundingClientRect().top-header.offsetHeight-8,behavior:'instant'});
     }
   }
   addEventListener('hashchange',revealInformation);
   function currentInformationTarget(){
     const target=document.getElementById(location.hash.slice(1));
-    return (target?.matches('.print-day') || isInformationTarget(target)) ? target : null;
+    return (target?.matches('.print-day') || target?.matches(stopOrStay) || isInformationTarget(target)) ? target : null;
   }
   const initialDestination=currentInformationTarget();
   let pendingAlignment=initialDestination;
-  function markInitialLinkUsed(event){if(event.isTrusted)pendingAlignment=null;}
-  const initialInputEvents=['pointerdown','keydown','wheel'];
-  function rememberNewDestination(){pendingAlignment=currentInformationTarget();}
-  initialInputEvents.forEach(type=>addEventListener(type,markInitialLinkUsed,true));
+  let readingBeforeLoad=null;
+  let touching=false;
+  function markInitialLinkUsed(event){
+    if(!event.isTrusted)return;
+    if(event.touches)touching=event.touches.length>0;
+    pendingAlignment=readingBeforeLoad=null;
+  }
+  const initialInputEvents=['pointerdown','keydown','wheel','touchstart','touchmove','touchend','touchcancel'];
+  function rememberNewDestination(){pendingAlignment=currentInformationTarget();readingBeforeLoad=null;}
+  initialInputEvents.forEach(type=>addEventListener(type,markInitialLinkUsed,{capture:true,passive:true}));
   addEventListener('hashchange',rememberNewDestination);
-  addEventListener('pageshow',event=>{
+  function captureReading(){
+    if(document.readyState!=='interactive')return;
+    document.removeEventListener('readystatechange',captureReading);
+    const target=currentInformationTarget(),focus=document.activeElement;
+    if(touching||pendingAlignment||!target)return;
+    const section=target.matches(shareableSections);
+    const hasFocus=target.contains(focus);
+    if(!section&&!target.matches('details'))return;
+    if(!hasFocus&&!(section&&focus===document.body))return;
+    const element=document.elementFromPoint(innerWidth/2,header.getBoundingClientRect().bottom+24);
+    if(!target.contains(element))return;
+    const anchor=element.closest('summary,tr,li,p')||element;
+    readingBeforeLoad={target,focus:hasFocus?focus:null,anchor,top:anchor.getBoundingClientRect().top,scroll:scrollY};
+  }
+  document.addEventListener('readystatechange',captureReading);
+  function restoreInitialReading(){
+    if(!readingBeforeLoad)return;
+    const {target,focus,anchor,top,scroll}=readingBeforeLoad;
+    if(target!==currentInformationTarget()||document.activeElement!==document.body||Math.abs(scrollY-scroll)<=1)return;
+    scrollBy({top:anchor.getBoundingClientRect().top-top,behavior:'instant'});
+    const box=focus?.getBoundingClientRect();
+    if(box?.height&&box.top>=header.offsetHeight&&box.bottom<=innerHeight)focus.focus({preventScroll:true});
+  }
+  function stopTrackingInitialInput(){
+    readingBeforeLoad=null;
     initialInputEvents.forEach(type=>removeEventListener(type,markInitialLinkUsed,true));
     removeEventListener('hashchange',rememberNewDestination);
+  }
+  addEventListener('pageshow',event=>{
+    const sectionReading=!event.persisted&&readingBeforeLoad?.target.matches(shareableSections);
     if(event.persisted||(!initialDestination&&!currentInformationTarget())||
        (pendingAlignment&&pendingAlignment===currentInformationTarget()))revealInformation();
+    else if(!sectionReading)restoreInitialReading();
+    const day=!event.persisted&&pendingAlignment?.matches('.print-day')?pendingAlignment:null;
+    if(day||sectionReading){
+      // WebKit can still apply the initial fragment after two frames, including after reading has started.
+      requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
+        if(sectionReading)restoreInitialReading();
+        if(day&&pendingAlignment===day&&currentInformationTarget()===day&&!day.hidden){
+          const top=day.querySelector('.day-header').getBoundingClientRect().top;
+          const inset=itineraryHeaderOffset();
+          if(top<inset-1)scrollBy({top:top-inset,behavior:'instant'});
+        }
+        stopTrackingInitialInput();
+      })));
+    }else stopTrackingInitialInput();
   });
   document.addEventListener('click',event=>{
     const link=event.target.closest('a[href^="#"]');
