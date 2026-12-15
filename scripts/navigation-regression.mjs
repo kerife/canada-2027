@@ -13,5 +13,11 @@ try{
  assert.equal(await page.evaluate(()=>document.activeElement.id),'day-20','CTA enfoca el día visible en lista');
  await page.locator('[data-itinerary-view=day]').click();
  assert.ok(await page.locator('#day-20').isVisible());
+ await page.locator('.brand').click();
+ await page.waitForFunction(()=>{
+   const header=document.querySelector('.topbar').getBoundingClientRect();
+   const date=document.querySelector('.journey-dates').getBoundingClientRect();
+   return date.top>=header.bottom;
+ });
  await save('navigation.json',{skipVisible:true,currentDayPreserved:true,heroFocusInBothViews:true});console.log('PASS salto visible y CTA con fecha elegida en ambas vistas');
 }finally{await browser.close();}

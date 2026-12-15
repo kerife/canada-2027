@@ -6,14 +6,28 @@
     {id:'quebec-hotel',name:'Alojamiento Quebec · 4 noches',category:'Alojamiento',day:13},
     {id:'ottawa-hotel',name:'Alojamiento Ottawa · 2 noches',category:'Alojamiento',day:17},
     {id:'quebec-ottawa',name:'Tren Quebec–Ottawa',category:'Transporte',day:17},
-    {id:'ottawa-montreal',name:'Tren Ottawa–Montreal',category:'Transporte',day:19},
-    {id:'tremblant-tour',name:'Tremblant · excursión y esquí por resolver',category:'Experiencias',day:23}
+    {id:'ottawa-montreal',name:'Tren Ottawa–Montreal',category:'Transporte',day:19}
   ];
-  function routeItems(items) {
-    const required = requiredRoute.map(spec => ({...spec, ...items.find(i => i.id === spec.id), ...spec, selected:true, people:2}));
-    return [...items.filter(i => !requiredRoute.some(r => r.id === i.id)), ...required];
+  const skiOptions = {
+    tremblant:{id:'tremblant-tour',name:'Tremblant · excursión y esquí',category:'Experiencias',day:23},
+    stoneham:{id:'stoneham-tour',name:'Stoneham · clase, equipo y traslado',category:'Experiencias',day:15}
+  };
+  function routeItems(items, skiDestination='tremblant') {
+    const ski = skiOptions[skiDestination];
+    if (!ski) throw new Error('Estación de esquí inválida');
+    const fixed = [...requiredRoute, ski];
+    const fixedIds = [...requiredRoute, ...Object.values(skiOptions)].map(spec => spec.id);
+    const required = fixed.map(spec => ({...items.find(i => i.id === spec.id), ...spec, selected:true, people:2}));
+    const optional = items.filter(i => !fixedIds.includes(i.id) && !(skiDestination==='stoneham' && i.id==='montmorency'));
+    return [...optional, ...required];
   }
-  function calculate({fx = 13, fxBuffer = .05, montrealHotelTotal = null, mealExtra = 0, items = []} = {}) {
+  function itemAllocation(item, day) {
+    if (item.id==='foodextra') return 1/13;
+    if (item.id==='quebec-hotel') return day>=13 && day<=16 ? 1/4 : 0;
+    if (item.id==='ottawa-hotel') return day>=17 && day<=18 ? 1/2 : 0;
+    return item.day===day ? 1 : 0;
+  }
+  function calculate({fx = 13.77, fxBuffer = .05, montrealHotelTotal = null, mealExtra = 0, items = [], skiDestination = 'tremblant'} = {}) {
     if (!Number.isFinite(fxBuffer) || fxBuffer < 0 || fxBuffer > .08) throw new Error('Holgura inválida');
     if (!Number.isFinite(fx) || fx <= 0 || !Number.isFinite(mealExtra) || mealExtra < 0) throw new Error('Importes inválidos');
     if (montrealHotelTotal !== null && (!Number.isFinite(montrealHotelTotal) || montrealHotelTotal < 0)) throw new Error('Hotel inválido');
@@ -21,7 +35,7 @@
     const pending = [];
     if (montrealHotelTotal === null) pending.push('Alojamiento Montreal · 6 noches');
     else categories.Alojamiento += montrealHotelTotal;
-    routeItems(items).filter(i => i.selected).forEach(i => {
+    routeItems(items,skiDestination).filter(i => i.selected).forEach(i => {
       if (![1, 2].includes(i.people)) throw new Error('Cantidad de personas inválida');
       if (i.amount === null || i.amount === '' || !Number.isFinite(Number(i.amount))) { pending.push(i.name); return; }
       if (Number(i.amount) < 0) throw new Error('Importe negativo');
@@ -36,6 +50,6 @@
     const fxIncrement = round(perPerson - baseMXN);
     return {categories, pending, isPartial: pending.length > 0, subtotal, reserve, totalCAD, perPerson, couple: round(perPerson * 2), daily: round(perPerson / 13), excess: round(perPerson - 39000), fx, fxBuffer, effectiveFx, baseMXN, fxIncrement};
   }
-  root.TravelBudget = {calculate, routeItems, requiredRoute};
-  if (typeof module !== 'undefined') module.exports = {calculate, routeItems, requiredRoute};
+  root.TravelBudget = {calculate, routeItems, requiredRoute, skiOptions, itemAllocation};
+  if (typeof module !== 'undefined') module.exports = root.TravelBudget;
 })(typeof window === 'undefined' ? globalThis : window);

@@ -4,8 +4,9 @@
   "description": "Itinerario visual de Quebec, Ottawa, Mont-Tremblant y Montreal para febrero de 2027: recorridos por día, transportes, fotografías de lugares, propuestas gastronómicas y presupuesto interactivo en MXN/CAD.",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "node scripts/verify.mjs",
-    "shots": "node scripts/shots.mjs"
+    "test": "node scripts/verify-current.mjs",
+    "shots": "node scripts/shots.mjs",
+    "test:noviembre": "node scripts/verify.mjs"
   },
   "repository": {
     "type": "git",

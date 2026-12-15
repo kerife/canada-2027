@@ -1,5 +1,10 @@
 # Un invierno para nosotros · Canadá 2027
 
+## Edición de diciembre
+
+La portada sitúa las fechas junto al título y coloca la fotografía de Petit-Champlain en una columna propia. En celular, las dos acciones principales preceden a la fotografía. La ruta utiliza tres entradas breves con fechas y noches. En alojamientos, cada ciudad agrupa sus habitaciones, precio y condiciones. Una foto del barrio lleva pie de barrio. Cuando no hay foto verificada, el texto lleva directamente a la decisión.
+
+
 Dirección A, elegida por el implementador el 4 noviembre 2026 según el encargo. No implica aprobación editorial de datos ni publicación.
 
 **Tesis visual:** una revista íntima de invierno: papel nieve, tinta azul-pino y rojo arce, fotografía existente a sangre, tipografía expresiva y contención.

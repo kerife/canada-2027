@@ -274,6 +274,11 @@ body input[type=checkbox] { min-height:var(--tap);height:var(--tap);width:var(--
   #inicio .hotel-card>.note-visual { box-sizing:border-box;aspect-ratio:auto;align-self:start;width:140px;max-width:140px;height:auto;min-height:120px;flex-direction:column;padding:12px;gap:8px; }
   #inicio .hotel-placeholder-copy>p { position:static;min-height:0;background:transparent;font-size:10px; }
   #inicio .hotel-placeholder-copy>span { font-size:9px; }
+  #inicio .hotel-body { padding:12px; }
+  #inicio .hotel-preview { display:none; }
+  #inicio .hotel-details>summary { padding:3px 0; }
+  #inicio .hotel-subsection { margin:6px 0; }
+  #inicio .hotel-subsection h4 { font-size:14px;margin:0 0 3px; }
   #inicio .pending-price { font-size:20px; }
   #inicio .summary-card { max-height:none; }
   #inicio .summary-amount { font-size:28px; }
@@ -298,4 +303,144 @@ body input[type=checkbox] { min-height:var(--tap);height:var(--tap);width:var(--
   #inicio .people-stepper select { order:0;flex-basis:52px; }
   #inicio .summary-card { max-height:none; }
   #inicio .hotel-grid { grid-template-columns:minmax(0,1fr); }
+}
+
+/* Portada y ruta de la edición de invierno. La fotografía lleva su propio pie. */
+@media screen {
+  #inicio .hero {
+    display:grid;
+    grid-template-columns:minmax(0, 0.85fr) minmax(0, 1.15fr);
+    min-height:0;
+    color:var(--ink);
+    background:var(--paper);
+    align-items:stretch;
+    border-bottom:1px solid var(--line);
+  }
+  #inicio .hero::before { content:none; }
+  #inicio .hero-copy {
+    width:auto;
+    padding:clamp(32px, 5vw, 86px) clamp(24px, 5vw, 76px);
+    margin:0;
+    align-self:center;
+  }
+  #inicio .hero-copy .journey-dates {
+    color:var(--wine);
+    font-size:14px;
+    font-weight:650;
+    letter-spacing:.04em;
+  }
+  #inicio .hero h1 {
+    color:var(--ink);
+    font-size:clamp(60px, 6.8vw, 100px);
+    line-height:.92;
+    letter-spacing:-.035em;
+    margin:26px 0;
+    animation:none;
+  }
+  #inicio .hero-copy>p:not(.journey-dates) { color:var(--ink);max-width:38ch;line-height:1.6; }
+  #inicio .hero-links { display:flex;gap:8px 24px;align-items:center;flex-wrap:wrap;margin-top:24px; }
+  #inicio .hero-links .button { margin:0;border:0;border-radius:3px; }
+  #inicio .hero-links>a { display:inline-flex;align-items:center;min-height:44px;color:var(--ink);font-weight:600; }
+  #inicio .hero-photo { position:relative;inset:auto;height:auto;min-height:380px;z-index:auto; }
+  #inicio .hero-photo img { position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:52% 50%;filter:none; }
+  #inicio .hero-photo .photo-credit { max-width:100%!important; }
+  .route-index { background:var(--paper);padding:32px 0; }
+  .route-index .route-list { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px; }
+  .route-index .route-list li { border:0;border-top:1px solid var(--ink);padding:14px 0 0; }
+  .route-index .route-list h2 { font-size:32px;letter-spacing:-.025em; }
+  .route-index .route-list p { margin:4px 0 10px;font-size:14px;font-weight:650;color:var(--ink); }
+  .route-index .route-list span { display:block;max-width:36ch;font-size:15px;line-height:1.45; }
+  @media (max-width:750px) {
+    #inicio .hero { grid-template-columns:1fr; }
+    #inicio .hero-copy { padding:24px 20px; }
+    #inicio .hero h1 { font-size:clamp(52px,12vw,74px);margin:14px 0; }
+    #inicio .hero h1 br { display:none; }
+    #inicio .hero-links { margin-top:12px; }
+    #inicio .hero-photo { min-height:0;height:clamp(190px,53vw,290px); }
+    .route-index .route-list { grid-template-columns:1fr;gap:14px; }
+    .route-index .route-list li { display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding-top:10px;align-items:baseline; }
+    .route-index .route-list h2 { font-size:26px; }
+    .route-index .route-list p { margin:0; }
+    .route-index .route-list span { grid-column:1/-1;max-width:unset; }
+  }
+}
+
+/* Lodging comparisons are grouped by stay. The Ottawa image credits the neighborhood. */
+#inicio #hoteles .hotel-city { padding:0;margin:0 0 var(--space-6); }
+#inicio #hoteles .hotel-city-head { display:flex;align-items:flex-end;justify-content:space-between;gap:var(--space-3);margin:0 0 var(--space-3);padding-bottom:var(--space-2);border-bottom:1px solid var(--line); }
+#inicio #hoteles .hotel-city-head h3 { font-size:var(--text-section);margin:0; }
+#inicio #hoteles .hotel-city-media { max-width:210px; }
+#inicio #hoteles .hotel-city-media figure { margin:0; }
+#inicio #hoteles .hotel-city-media img { height:auto;aspect-ratio:2/1;object-fit:cover; }
+#inicio #hoteles .hotel-card { display:block; }
+#inicio #hoteles .hotel-name { margin:0 0 var(--space-2);font-size:var(--text-title);line-height:1.15; }
+#inicio #hoteles .hotel-price-line { margin-top:var(--space-3); }
+#inicio #hoteles .hotel-cancellation { margin:var(--space-2) 0;font-size:var(--text-meta); }
+#inicio #hoteles .hotel-subsection h5 { font:500 var(--text-section)/1.4 var(--serif);margin:0 0 var(--space-2); }
+#inicio #hoteles .hotel-subsection .source { margin-right:var(--space-2); }
+
+@media screen and (max-width:650px) {
+  #inicio #hoteles .hotel-city-head { align-items:flex-start;flex-direction:column; }
+  #inicio #hoteles .hotel-city-media { max-width:160px; }
+  #inicio .budget-options thead { display:table-header-group;position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap; }
+}
+
+@media print {
+  #inicio #hoteles .hotel-city-head { break-inside:avoid;break-after:avoid; }
+  #inicio #hoteles .hotel-city-media { max-width:115px; }
+  #inicio #hoteles .hotel-name { font-size:22px; }
+  #inicio #hoteles .hotel-subsection h5 { font-size:14px;margin-bottom:3px; }
+}
+
+#inicio #hoteles .hotel-plan-total { margin:0 0 var(--space-4);padding:var(--space-3) var(--space-4);border-left:2px solid var(--accent);background:var(--surface); }
+
+@page { margin:12mm; }
+
+@media print {
+  #inicio section { padding-block:12px; }
+  #inicio #recorrido .print-day { margin:16px 0; }
+  #inicio #recorrido .day-header { margin:0;padding:0 0 6px; }
+  #inicio #recorrido .day-header h3 { font-size:22px;margin:0; }
+  #inicio #recorrido .activity-grid { margin:6px 0; }
+  #inicio #recorrido .activity-card {
+    grid-template-columns:112px minmax(0,1fr);
+    gap:4px 12px;
+    margin:0 0 8px;
+    padding:7px 0;
+    break-inside:auto;
+    border-top:1px solid var(--line);
+  }
+  #inicio #recorrido .activity-card>figure.photo,
+  #inicio #recorrido .activity-card>.note-visual { break-inside:avoid;align-self:start; }
+  #inicio #recorrido .activity-card>.note-visual { min-height:0;padding:7px; }
+  #inicio #recorrido .activity-card>.note-visual p { font-size:12px; }
+  #inicio #recorrido .activity-card>.note-visual span { font-size:8px; }
+  #inicio #recorrido .activity-card .stop-heading { break-after:avoid; }
+  #inicio #recorrido .activity-card h4 { font-size:15px; }
+  #inicio #recorrido .activity-meta { margin:2px 0;padding:2px 0; }
+  #inicio #recorrido .activity-card :is(p, ul, dl) { margin-block:2px; }
+  #inicio #recorrido .stop-logistics,
+  #inicio #recorrido .stop-details>summary { display:none; }
+  #inicio #recorrido .stop-details { margin:0;padding:0; }
+  #inicio #recorrido .stop-subsection { margin:2px 0;padding:0;border:0;break-inside:avoid; }
+  #inicio #recorrido .stop-subsection h4 { font-size:11px;margin:0;break-after:avoid; }
+  #inicio #recorrido .transport { margin:4px 0;padding:6px 9px; }
+  #inicio #recorrido .transport p { margin:2px 0; }
+  #inicio #recorrido .alternatives ul { margin:3px 0 5px; }
+  #inicio #aniversario .restaurant,
+  #inicio #preparativos article { break-inside:avoid; }
+  #inicio #aniversario img { object-fit:contain; }
+  #inicio #aniversario :is(p, figcaption, figcaption a) { color:var(--ink)!important; }
+  #inicio #aniversario .button,
+  #inicio .font-licenses,
+  #inicio #print-plan { display:none; }
+}
+
+@media screen and (max-width:350px) {
+  .topbar nav { justify-content:space-between;gap:3px!important; }
+  .topbar nav a { font-size:14px; }
+}
+
+@media screen {
+  #inicio { scroll-margin-top:var(--header-height, 100px); }
 }
