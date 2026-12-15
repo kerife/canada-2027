@@ -1,11 +1,14 @@
-# Un invierno para nosotros · Canadá 2027
+# Canadá en febrero · diseño de la guía
 
 ## Edición de diciembre
 
-La portada sitúa las fechas junto al título y coloca la fotografía de Petit-Champlain en una columna propia. En celular, las dos acciones principales preceden a la fotografía. La ruta utiliza tres entradas breves con fechas y noches. En alojamientos, cada ciudad agrupa sus habitaciones, precio y condiciones. Una foto del barrio lleva pie de barrio. Cuando no hay foto verificada, el texto lleva directamente a la decisión.
+En el celular, antes de la fotografía de Petit-Champlain aparecen los enlaces al itinerario, al hospedaje, a la decisión del lunes 15 y a la revisión de las eTA. En escritorio, una columna contiene el título y las acciones y la otra contiene la foto. Newsreader se usa en títulos y Atkinson Hyperlegible Next en el texto y los controles. Ambas fuentes se incluyen en el HTML para leerlo sin conexión.
 
+En hospedaje se comparan dos combinaciones con el precio total de las doce noches para ambos. Cada una despliega tres filas, en el orden del viaje, con el enlace para consultar la habitación, la fecha, la categoría y el precio. La llegada tardía en Quebec y el último regreso de Tremblant se abren desde la cabecera del día correspondiente. La lista de días y la vista individual presentan el mismo contenido.
 
-Dirección A, elegida por el implementador el 4 noviembre 2026 según el encargo. No implica aprobación editorial de datos ni publicación.
+## Antecedente del diseño de noviembre
+
+La siguiente ficha describe la dirección editorial del 4 de noviembre de 2026. La interfaz de diciembre se describe arriba.
 
 **Tesis visual:** una revista íntima de invierno: papel nieve, tinta azul-pino y rojo arce, fotografía existente a sangre, tipografía expresiva y contención.
 
