@@ -9,9 +9,10 @@ import {open, readyPhotos} from './common.mjs';
 async function checkExpenseTable(page) {
   const section=page.locator('#gastos-del-viaje');
   const rows=section.locator('tbody tr');
-  assert.equal(await rows.count(),3,'Vuelo, hotel y tren aparecen una vez cada uno');
+  assert.equal(await rows.count(),4,'Cada compra o reserva aparece una vez');
   for(const [concept, state, amounts] of [
     [/Aeroméxico|vuelo/i,/pagado/i,['4,774.00','2×1']],
+    [/Mountain Ready/i,/pagado/i,['235.70','3,245.59']],
     [/Bellevue/i,/reservad/i,['1,494.63','20,581.06']],
     [/\bVIA\b|\btren\b/i,/pagad/i,['212.52','2,926.40']],
   ]){
@@ -23,13 +24,13 @@ async function checkExpenseTable(page) {
     for(const amount of amounts) assert.ok(text.includes(amount),amount+' en '+concept);
   }
   const totals=await section.innerText();
-  assert.ok(totals.includes('2,053.85') && totals.includes('28,281.46'),
+  assert.ok(totals.includes('2,289.55') && totals.includes('31,527.04'),
     'El subtotal sólo agrega los importes íntegros de dos viajeros');
   const fits=await rows.locator('td, th').evaluateAll(cells=>cells.every(cell=>{
     const rect=cell.getBoundingClientRect();
     return rect.left>=-1 && rect.right<=innerWidth+1;
   }));
-  assert.ok(fits,'Las tres partidas se leen sin desplazar horizontalmente');
+  assert.ok(fits,'Las partidas se leen sin desplazar horizontalmente');
 }
 
 const {browser, page, errors}=await open();
@@ -101,6 +102,8 @@ try {
   const suite = page.locator('#hotel-reference option[value="866.87"]');
   assert.match(await suite.textContent(), /Mews · suite con dormitorio/);
   assert.equal(await page.locator('#amount-quebec-hotel').inputValue(),'747.315');
+  assert.equal(await page.locator('#amount-tremblant-tour').inputValue(),'117.85');
+  assert.match(await page.locator('#day-23').textContent(),/Reserva confirmada.*Blue Flag/s);
   const original=await page.locator('#exact-total').textContent();
   const expenseViewport=page.viewportSize();
   for(const width of [320,1440]){
@@ -111,33 +114,33 @@ try {
   assert.equal(await page.locator('#vuelo-total-mxn').count(),0);
   const bookedExpenses=page.locator('#gastos-del-viaje');
   await page.locator('#fx').fill('15');
-  assert.match(await bookedExpenses.innerText(),/30,381\.25/);
+  assert.match(await bookedExpenses.innerText(),/33,916\.75/);
   await page.emulateMedia({media:'print'});
-  assert.match(await bookedExpenses.innerText(),/30,381\.25/);
+  assert.match(await bookedExpenses.innerText(),/33,916\.75/);
   await page.emulateMedia({media:'screen'});
   await page.locator('#fx').fill(String(base));
   await checkExpenseTable(page);
   assert.equal(await page.locator('#exact-total').textContent(),original);
   const subtotal=text=>Number(text.match(/subtotal (.*?) CAD\/persona/)[1].replaceAll(',',''));
-  assert.equal(subtotal(original),2571.83);
+  assert.equal(subtotal(original),2689.68);
   const insurance = page.locator('#insurance-total');
   await page.getByText('Qué incluyen estas provisiones', {exact:true}).click();
   const clothing = page.locator('#clothing-total');
   assert.equal(await clothing.inputValue(),'520.00');
   await clothing.fill('200');
-  assert.equal(subtotal(await page.locator('#exact-total').textContent()),2411.83);
+  assert.equal(subtotal(await page.locator('#exact-total').textContent()),2529.68);
   await clothing.fill('');
   assert.match(await page.locator('#pending-costs').textContent(),/Ropa y botas para dos/);
   await clothing.fill('0');
-  assert.equal(subtotal(await page.locator('#exact-total').textContent()),2311.83);
+  assert.equal(subtotal(await page.locator('#exact-total').textContent()),2429.68);
   assert.doesNotMatch(await page.locator('#pending-costs').textContent(),/Ropa y botas para dos/);
   await page.locator('#reset-budget').click();
   assert.equal(await clothing.inputValue(),'520.00');
   assert.equal(await insurance.inputValue(),'525.86');
   await insurance.fill('390.51');
-  assert.equal(subtotal(await page.locator('#exact-total').textContent()),2504.15);
+  assert.equal(subtotal(await page.locator('#exact-total').textContent()),2622.00);
   await insurance.fill('');
-  assert.equal(subtotal(await page.locator('#exact-total').textContent()),2308.90);
+  assert.equal(subtotal(await page.locator('#exact-total').textContent()),2426.75);
   assert.match(await page.locator('#pending-costs').textContent(),/Seguro de viaje para dos/);
   await insurance.fill('0');
   assert.doesNotMatch(await page.locator('#pending-costs').textContent(),/Seguro de viaje para dos/);
@@ -151,10 +154,10 @@ try {
   assert.equal(await train.isEditable(),false);
   assert.match(await dayCost(25),/719/);
   await airport.selectOption('bus');
-  assert.equal(subtotal(await page.locator('#exact-total').textContent()),2558.35);
+  assert.equal(subtotal(await page.locator('#exact-total').textContent()),2676.20);
   assert.match(await dayCost(25),/524/);
   await airport.selectOption('covered');
-  assert.equal(subtotal(await page.locator('#exact-total').textContent()),2547.10);
+  assert.equal(subtotal(await page.locator('#exact-total').textContent()),2664.95);
   assert.match(await dayCost(25),/362/);
   await airport.selectOption('bus');
   assert.match(await dayCost(13),/5,395/);
@@ -202,11 +205,11 @@ try {
   assert.equal(await page.locator('#exact-total').textContent(), original);
   const civilization=page.locator('#option-mcq'), arts=page.locator('#option-mnbaq');
   await page.locator('#amount-mcq').fill('27');
-  assert.equal(subtotal(await page.locator('#exact-total').textContent()),2576.83);
+  assert.equal(subtotal(await page.locator('#exact-total').textContent()),2694.68);
   await arts.check();
   assert.equal(await civilization.isChecked(),false);
   assert.equal(await page.locator('#amount-mnbaq').inputValue(),'25.00');
-  assert.equal(subtotal(await page.locator('#exact-total').textContent()),2574.83);
+  assert.equal(subtotal(await page.locator('#exact-total').textContent()),2692.68);
   await civilization.check();
   assert.equal(await arts.isChecked(),false);
   const walk = page.locator('#option-toonie');
@@ -310,13 +313,13 @@ try {
   }
   assert.equal(await insurance.inputValue(),'525.86');
   await page.locator('.hero-links a[href="#catarata-o-esqui"]').click();
-  const skiFromMontreal=page.getByRole('button',{name:'Calcular catarata y Tremblant con la promoción de diciembre'});
+  const skiFromMontreal=page.getByRole('button',{name:'Calcular catarata y Tremblant en transporte público'});
   const skiFromQuebec=page.getByRole('button',{name:'Calcular Stoneham en transporte público'});
   await skiFromMontreal.click();
   assert.equal(await page.locator('#ski-destination').inputValue(),'tremblant');
   assert.equal(await page.locator('#option-montmorency').isChecked(),true);
   assert.equal(await page.locator('#amount-tremblant-tour').inputValue(),'139.35');
-  assert.ok(Math.abs(subtotal(await page.locator('#exact-total').textContent())-confirmedBase-159.33)<0.02);
+  assert.ok(Math.abs(subtotal(await page.locator('#exact-total').textContent())-confirmedBase-41.48)<0.02);
   assert.equal(await page.locator('#budget-summary').evaluate(el=>el===document.activeElement),true);
   const fallsAmount=page.locator('#amount-montmorency');
   const tuesdaySki=page.getByRole('button',{name:'Calcular catarata el lunes y Stoneham el martes'});
@@ -367,20 +370,17 @@ try {
   assert.equal(await fallsAmount.inputValue(),'19.98');
   assert.equal(subtotal(await page.locator('#exact-total').textContent()),fallsByBus);
   assert.equal(await dayCost(15),baseMonday);
-  await page.getByRole('button',{name:'Calcular catarata y Tremblant con la tarifa regular'}).click();
-  assert.equal(await page.locator('#amount-tremblant-tour').inputValue(),'257.165');
-  assert.ok(Math.abs(subtotal(await page.locator('#exact-total').textContent())-confirmedBase-277.145)<0.02);
   await skiFromQuebec.click();
   assert.equal(await page.locator('#amount-stoneham-tour').inputValue(),'137.725');
   assert.equal(await page.locator('#ski-destination').inputValue(),'stoneham');
-  assert.ok(Math.abs(subtotal(await page.locator('#exact-total').textContent())-confirmedBase-137.725)<0.02);
+  assert.ok(Math.abs(subtotal(await page.locator('#exact-total').textContent())-confirmedBase-19.875)<0.02);
   const stonehamPublic=subtotal(await page.locator('#exact-total').textContent());
   await page.getByRole('button',{name:'Calcular Stoneham con taxi desde el centro y regreso en bus'}).click();
   assert.equal(await page.locator('#amount-stoneham-tour').inputValue(),'157.225');
   assert.equal(await page.locator('#option-montmorency').isChecked(),false);
   assert.equal(Math.round((subtotal(await page.locator('#exact-total').textContent())-stonehamPublic)*100),1950);
   await skiFromMontreal.click();
-  assert.ok(Math.abs(subtotal(await page.locator('#exact-total').textContent())-confirmedBase-159.33)<0.02);
+  assert.ok(Math.abs(subtotal(await page.locator('#exact-total').textContent())-confirmedBase-41.48)<0.02);
   assert.equal(await page.locator('#hotel-reference').inputValue(),'836.55');
   assert.equal(await insurance.inputValue(),'525.86');
   await confirmed.click();
