@@ -714,4 +714,10 @@ body input[type=checkbox] { min-height:var(--tap);height:var(--tap);width:var(--
 }
 
 #equipo-invierno { scroll-margin-top:calc(var(--header-height,100px) + 12px); margin:0 0 1rem; }
-#equipo-invierno + .prep-grid { margin-bottom:2rem; }
+#gear-progress { margin:0 0 1rem; }
+.gear-list { margin-bottom:2rem; }
+.gear-list ul { padding-left:1.2rem; }
+.gear-list ul:has(label) { list-style:none; padding:0; }
+.gear-list label { display:flex; align-items:center; gap:.65rem; cursor:pointer; line-height:1.4; padding:.25rem 0; }
+.gear-list label input { flex:none; margin:0; }
+.gear-list label:has(:checked) { text-decoration:line-through; color:var(--ink-muted); }

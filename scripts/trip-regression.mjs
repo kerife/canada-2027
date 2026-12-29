@@ -618,3 +618,27 @@ try {
   assert.match(await textOnly.locator('#selected-lodging').textContent(),/2,665\.37/);
 } finally {await offline.close();}
 console.log('PASS fechas, hoteles, excursión, divisas, documentos, impresión y uso sin conexión');
+
+const gear=await open(390);
+try {
+  const context=gear.page.context();
+  const url=gear.page.url();
+  const items='[data-gear] input';
+  assert.equal(await gear.page.locator(items).count(),14);
+  await gear.page.locator('[data-gear="botas"] input').check();
+  await gear.page.locator('[data-gear="gafas"] input').check();
+  await gear.page.close();
+  const reopened=await context.newPage();
+  await reopened.goto(url);
+  assert.equal(await reopened.locator(items+':checked').count(),2);
+  await reopened.locator('[data-gear="botas"] input').uncheck();
+  await reopened.reload();
+  assert.equal(await reopened.locator(items+':checked').count(),1);
+  assert.ok(await reopened.locator('[data-gear="gafas"] input').isChecked());
+  assert.match(await reopened.locator('#gear-progress').innerText(),/1 de 14/);
+  await reopened.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw new Error('blocked')}}));
+  await reopened.reload();
+  await reopened.locator('[data-gear="botas"] input').check();
+  assert.match(await reopened.locator('#gear-progress').innerText(),/sin guardar/i);
+} finally {await gear.browser.close();}
+console.log('PASS lista de equipo al cerrar, desmarcar y bloquear el almacenamiento');

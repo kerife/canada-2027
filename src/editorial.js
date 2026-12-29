@@ -134,7 +134,46 @@
   });
   const fixedBudget=budget.querySelector('.mobile-budget');
   const prep=document.getElementById('preparativos');
-  prep.querySelectorAll('.prep-grid article').forEach(article=>{
+  const gearPrefix='canada-2027:equipo:';
+  const progress=document.getElementById('gear-progress');
+  const gear=Array.from(prep.querySelectorAll('[data-gear]'),item=>{
+    const label=document.createElement('label');
+    const box=document.createElement('input');
+    box.type='checkbox';
+    box.autocomplete='off';
+    label.append(box,...item.childNodes);
+    item.append(label);
+    const name=gearPrefix+item.dataset.gear;
+    box.addEventListener('change',()=>{
+      try {
+        if(box.checked) localStorage.setItem(name,'1');
+        else localStorage.removeItem(name);
+      } catch { gearSaved=false; }
+      showGear();
+    });
+    return {box,name};
+  });
+  let gearSaved=true;
+  function showGear(){
+    const count=gear.filter(item=>item.box.checked).length;
+    progress.hidden=false;
+    progress.textContent=count+' de '+gear.length+' marcados · '+(gearSaved
+      ? 'Las marcas se guardan en este navegador.'
+      : 'Cambios sin guardar. El navegador bloqueó el guardado o no queda espacio.');
+  }
+  function restoreGear(){
+    if(!gearSaved) return;
+    try {
+      for(const {box,name} of gear) box.checked=localStorage.getItem(name)==='1';
+    } catch { gearSaved=false; }
+    showGear();
+  }
+  restoreGear();
+  window.addEventListener('pageshow',restoreGear);
+  window.addEventListener('storage',event=>{
+    if(event.key===null || event.key.startsWith(gearPrefix)) restoreGear();
+  });
+  prep.querySelectorAll('.prep-grid:not(.gear-list) article').forEach(article=>{
     const heading=article.querySelector('h3');const label=document.createElement('label');label.className='prep-check';
     const checkbox=ui('input','');checkbox.type='checkbox';checkbox.setAttribute('aria-label','Marcar como revisado: '+heading.textContent);
     heading.before(label);label.append(checkbox,heading);
