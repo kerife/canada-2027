@@ -712,3 +712,6 @@ body input[type=checkbox] { min-height:var(--tap);height:var(--tap);width:var(--
 @media print {
   #inicio .expense-ledger { break-inside:avoid; margin:0 0 12pt; }
 }
+
+#equipo-invierno { scroll-margin-top:calc(var(--header-height,100px) + 12px); margin:0 0 1rem; }
+#equipo-invierno + .prep-grid { margin-bottom:2rem; }
