@@ -551,7 +551,7 @@ body input[type=checkbox] { min-height:var(--tap);height:var(--tap);width:var(--
   #inicio #recorrido .print-day:target { scroll-margin-block-start:var(--sticky-calendar-height,0px); }
 }
 .hotel-calculate[hidden], .ski-calculate[hidden], .transfer-calculate[hidden], .cost-example[hidden] { display:none; }
-#amount-anniversary, #amount-superbowl { scroll-margin-top:calc(var(--header-height,100px) + 12px); }
+#amount-ottawa-hotel, #amount-anniversary, #amount-superbowl { scroll-margin-top:calc(var(--header-height,100px) + 12px); }
 @media (forced-colors:active) {
   #inicio .date-tabs [aria-selected=true],
   #inicio .view-switch [aria-pressed=true] {

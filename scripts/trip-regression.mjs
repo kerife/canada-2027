@@ -9,10 +9,11 @@ import {open, readyPhotos} from './common.mjs';
 async function checkExpenseTable(page) {
   const section=page.locator('#gastos-del-viaje');
   const rows=section.locator('tbody tr');
-  assert.equal(await rows.count(),4,'Cada compra o reserva aparece una vez');
+  assert.equal(await rows.count(),5,'Cada compra o reserva aparece una vez');
   for(const [concept, state, amounts] of [
     [/Aeroméxico|vuelo/i,/pagado/i,['4,774.00','2×1']],
     [/Mountain Ready/i,/pagado/i,['235.70','3,245.59']],
+    [/ByWard Blue Inn/i,/reservad/i,['334.19','4,601.80']],
     [/Bellevue/i,/reservad/i,['1,494.63','20,581.06']],
     [/\bVIA\b|\btren\b/i,/pagad/i,['212.52','2,926.40']],
   ]){
@@ -24,7 +25,7 @@ async function checkExpenseTable(page) {
     for(const amount of amounts) assert.ok(text.includes(amount),amount+' en '+concept);
   }
   const totals=await section.innerText();
-  assert.ok(totals.includes('2,289.55') && totals.includes('31,527.04'),
+  assert.ok(totals.includes('2,623.74') && totals.includes('36,128.84'),
     'El subtotal sólo agrega los importes íntegros de dos viajeros');
   const fits=await rows.locator('td, th').evaluateAll(cells=>cells.every(cell=>{
     const rect=cell.getBoundingClientRect();
@@ -65,13 +66,8 @@ try {
   const terms=page.locator('#condiciones-hoteles');
   assert.ok(await terms.evaluate(el=>el===document.activeElement && el.closest('details').open));
   assert.match(await terms.innerText(),/Bellevue.*viernes 12.*16:00/);
-  const datedHotelLinks = [
-    ['ByWard Blue Inn · 17–19 de febrero', '17', '19'],
-  ];
-  for (const [label, from, until] of datedHotelLinks) {
-    const url=new URL(await page.getByText(label,{exact:true}).first().getAttribute('href'));
-    assert.ok(url.href.includes('2027-02-'+from) && url.href.includes('2027-02-'+until));
-  }
+  assert.doesNotMatch(await page.locator('#hoteles').textContent(), /The Ora|Alt Hotel|Si ByWard se agota/);
+  assert.match(await page.locator('#hoteles').textContent(), /ByWard Blue Inn.*334\.19.*23:59.*158\.72/s);
   await page.goBack();
   await page.waitForFunction(()=>document.activeElement?.id==='consulta-hotel-13');
   assert.ok(await stayLink.evaluate(el=>el.getBoundingClientRect().top>=document.querySelector('.itinerary-dock').getBoundingClientRect().bottom-1));
@@ -86,7 +82,7 @@ try {
       mewsStart:'2027-02-19',mewsEnd:'2027-02-25',mewsAdultCount:'2',currency:'CAD',language:'es-ES',mewsRoute:'rooms'
     });
   }
-  assert.equal(await page.locator('.hotel-card').count(), 7);
+  assert.equal(await page.locator('.hotel-card').count(), 6);
   assert.equal(await page.locator('#day-25 time[datetime="2027-02-25T15:10:00-06:00"]').count(),1);
   assert.equal(await page.locator('#day-25 time[datetime="2027-02-25T10:05:00-05:00"]').count(),1);
   assert.match(await page.locator('#hoteles').textContent(), /Bellevue/);
@@ -96,7 +92,6 @@ try {
   const effective=Math.round(base*(1+buffer)*100)/100;
   const rows=[
     ['#amount-quebec-hotel', '809'],
-    ['#amount-ottawa-hotel', '185.50'],
     ['#hotel-scenario', '900'],
   ];
   const suite = page.locator('#hotel-reference option[value="866.87"]');
@@ -114,33 +109,33 @@ try {
   assert.equal(await page.locator('#vuelo-total-mxn').count(),0);
   const bookedExpenses=page.locator('#gastos-del-viaje');
   await page.locator('#fx').fill('15');
-  assert.match(await bookedExpenses.innerText(),/33,916\.75/);
+  assert.match(await bookedExpenses.innerText(),/38,929\.60/);
   await page.emulateMedia({media:'print'});
-  assert.match(await bookedExpenses.innerText(),/33,916\.75/);
+  assert.match(await bookedExpenses.innerText(),/38,929\.60/);
   await page.emulateMedia({media:'screen'});
   await page.locator('#fx').fill(String(base));
   await checkExpenseTable(page);
   assert.equal(await page.locator('#exact-total').textContent(),original);
   const subtotal=text=>Number(text.match(/subtotal (.*?) CAD\/persona/)[1].replaceAll(',',''));
-  assert.equal(subtotal(original),2689.68);
+  assert.equal(subtotal(original),2856.77);
   const insurance = page.locator('#insurance-total');
   await page.getByText('Qué incluyen estas provisiones', {exact:true}).click();
   const clothing = page.locator('#clothing-total');
   assert.equal(await clothing.inputValue(),'520.00');
   await clothing.fill('200');
-  assert.equal(subtotal(await page.locator('#exact-total').textContent()),2529.68);
+  assert.equal(subtotal(await page.locator('#exact-total').textContent()),2696.77);
   await clothing.fill('');
   assert.match(await page.locator('#pending-costs').textContent(),/Ropa y botas para dos/);
   await clothing.fill('0');
-  assert.equal(subtotal(await page.locator('#exact-total').textContent()),2429.68);
+  assert.equal(subtotal(await page.locator('#exact-total').textContent()),2596.77);
   assert.doesNotMatch(await page.locator('#pending-costs').textContent(),/Ropa y botas para dos/);
   await page.locator('#reset-budget').click();
   assert.equal(await clothing.inputValue(),'520.00');
   assert.equal(await insurance.inputValue(),'525.86');
   await insurance.fill('390.51');
-  assert.equal(subtotal(await page.locator('#exact-total').textContent()),2622.00);
+  assert.equal(subtotal(await page.locator('#exact-total').textContent()),2789.10);
   await insurance.fill('');
-  assert.equal(subtotal(await page.locator('#exact-total').textContent()),2426.75);
+  assert.equal(subtotal(await page.locator('#exact-total').textContent()),2593.84);
   assert.match(await page.locator('#pending-costs').textContent(),/Seguro de viaje para dos/);
   await insurance.fill('0');
   assert.doesNotMatch(await page.locator('#pending-costs').textContent(),/Seguro de viaje para dos/);
@@ -154,10 +149,10 @@ try {
   assert.equal(await train.isEditable(),false);
   assert.match(await dayCost(25),/719/);
   await airport.selectOption('bus');
-  assert.equal(subtotal(await page.locator('#exact-total').textContent()),2676.20);
+  assert.equal(subtotal(await page.locator('#exact-total').textContent()),2843.29);
   assert.match(await dayCost(25),/524/);
   await airport.selectOption('covered');
-  assert.equal(subtotal(await page.locator('#exact-total').textContent()),2664.95);
+  assert.equal(subtotal(await page.locator('#exact-total').textContent()),2832.04);
   assert.match(await dayCost(25),/362/);
   await airport.selectOption('bus');
   assert.match(await dayCost(13),/5,395/);
@@ -205,11 +200,11 @@ try {
   assert.equal(await page.locator('#exact-total').textContent(), original);
   const civilization=page.locator('#option-mcq'), arts=page.locator('#option-mnbaq');
   await page.locator('#amount-mcq').fill('27');
-  assert.equal(subtotal(await page.locator('#exact-total').textContent()),2694.68);
+  assert.equal(subtotal(await page.locator('#exact-total').textContent()),2861.77);
   await arts.check();
   assert.equal(await civilization.isChecked(),false);
   assert.equal(await page.locator('#amount-mnbaq').inputValue(),'25.00');
-  assert.equal(subtotal(await page.locator('#exact-total').textContent()),2692.68);
+  assert.equal(subtotal(await page.locator('#exact-total').textContent()),2859.77);
   await civilization.check();
   assert.equal(await arts.isChecked(),false);
   const walk = page.locator('#option-toonie');
@@ -261,12 +256,12 @@ try {
   await page.locator('.summary-breakdown > summary').click();
   await page.locator('#reset-budget').click();
   assert.equal(await page.locator('#exact-total').textContent(),original);
-  const confirmed = page.getByRole('button',{name:'Calcular con ByWard y Le Roberval'});
+  const confirmed = page.getByRole('button',{name:'Calcular con Le Roberval'});
   await confirmed.click();
   assert.equal(await page.locator('#amount-quebec-hotel').inputValue(),'747.315');
   assert.doesNotMatch(await page.locator('#hoteles').innerText(),/Royal William|HI Québec|Le Voyageur/);
   const lodgingSubtotal=page.locator('#selected-lodging');
-  assert.equal(await lodgingSubtotal.innerText(),'Incluye CAD 2,702.18 de hospedaje por las 12 noches para dos.');
+  assert.equal(await lodgingSubtotal.innerText(),'Incluye CAD 2,665.37 de hospedaje por las 12 noches para dos.');
   assert.equal(await lodgingSubtotal.isVisible(),true);
   const originalViewport=page.viewportSize();
   await page.setViewportSize({width:1280,height:900});
@@ -282,24 +277,9 @@ try {
   await enlarged.evaluate(style=>style.remove());
   await page.setViewportSize(originalViewport);
   const selectedOttawa=page.locator('#amount-ottawa-hotel');
-  await page.locator('#ottawa-flexible > summary').click();
-  await page.getByRole('link',{name:'Comparar el gasto de Ottawa'}).click();
-  assert.ok(await selectedOttawa.evaluate(el=>el===document.activeElement));
-  await page.getByRole('button',{name:'Usar Alt Hotel con cancelación el 17'}).click();
-  assert.equal(await selectedOttawa.inputValue(),'292.265');
-  assert.match(await lodgingSubtotal.innerText(),/2,915\.71/);
-  assert.equal(await page.locator('#amount-quebec-hotel').inputValue(),'747.315');
+  assert.equal(await selectedOttawa.isEditable(),false);
+  assert.equal(await selectedOttawa.inputValue(),'167.095');
   assert.equal(await page.locator('#hotel-scenario').inputValue(),'836.55');
-  await page.getByRole('button',{name:'Usar ByWard con desayuno'}).click();
-  assert.equal(await selectedOttawa.inputValue(),'185.50');
-  assert.match(await lodgingSubtotal.innerText(),/2,702\.18/);
-  await selectedOttawa.fill('200');
-  assert.match(await lodgingSubtotal.innerText(),/2,731\.18/);
-  await selectedOttawa.fill('');
-  assert.equal(await lodgingSubtotal.isVisible(),false);
-  await selectedOttawa.fill('185.50');
-  assert.equal(await page.locator('#amount-quebec-hotel').inputValue(),'747.315');
-  assert.equal(await page.locator('#amount-ottawa-hotel').inputValue(),'185.50');
   assert.equal(await page.locator('#hotel-reference').inputValue(),'836.55');
   assert.match(await page.locator('#centre-stay').innerText(),/reservado · Hôtel Château Bellevue/);
   await page.getByRole('link',{name:'Volver a esta comparación de hospedaje'}).click();
@@ -406,7 +386,7 @@ try {
   for(const id of ['anniversary','superbowl']) assert.equal(await page.locator('#amount-'+id).inputValue(),'');
   for(const [selector, amount] of rows) await page.locator(selector).fill(amount);
   const after=await page.locator('#exact-total').textContent();
-  assert.equal(Math.round((subtotal(after)-subtotal(original))*100),69718);
+  assert.equal(Math.round((subtotal(after)-subtotal(original))*100),51169);
   assert.match(after, /Importe conocido/);
   const fxText=await page.locator('#fx-breakdown').textContent();
   assert.ok(fxText.includes(String(effective)));
@@ -475,7 +455,7 @@ try {
   assert.equal(await page.locator('details:not([open])').count(),0);
   await page.evaluate(()=>dispatchEvent(new Event('afterprint')));
   assert.deepEqual(await page.locator('details').evaluateAll(nodes=>nodes.map(el=>el.open)),positions);
-  await page.getByRole('button',{name:'Calcular con ByWard y Le Roberval'}).click();
+  await page.getByRole('button',{name:'Calcular con Le Roberval'}).click();
   for(const field of await page.locator('.cost-input:enabled').all()){
     if(await field.inputValue()==='')await field.fill('50');
   }
@@ -634,7 +614,7 @@ try {
   await textOnly.setContent(html.slice(0,photoStart));
   await textOnly.locator('#tab-15').click();
   assert.equal(await textOnly.locator('#day-15').isVisible(),true);
-  await textOnly.getByRole('button',{name:'Calcular con ByWard y Le Roberval'}).click();
-  assert.match(await textOnly.locator('#selected-lodging').textContent(),/2,702\.18/);
+  await textOnly.getByRole('button',{name:'Calcular con Le Roberval'}).click();
+  assert.match(await textOnly.locator('#selected-lodging').textContent(),/2,665\.37/);
 } finally {await offline.close();}
 console.log('PASS fechas, hoteles, excursión, divisas, documentos, impresión y uso sin conexión');

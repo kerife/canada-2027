@@ -127,7 +127,7 @@ try {
     await page.waitForFunction(targetIsReadable, id);
     await page.close();
   }
-  for (const [entrance, room] of [['centre-stay', 0], ['centre-stay', 1], ['hoteles', 1]]) {
+  for (const [entrance, room] of [['centre-stay', 0], ['hoteles', 0]]) {
     const context = await browser.newContext({
       viewport:{width:320,height:640}, hasTouch:true, isMobile:true, reducedMotion:'reduce'
     });

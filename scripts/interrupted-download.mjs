@@ -45,7 +45,7 @@ try {
     closeInterruptedResponse()
   ]);
 
-  const hotel = page.getByRole('button', {name:'Calcular con ByWard y Le Roberval'});
+  const hotel = page.getByRole('button', {name:'Calcular con Le Roberval'});
   const amount = page.locator('#amount-quebec-hotel');
   const exchange = page.locator('#fx');
   const exact = page.locator('#exact-total');

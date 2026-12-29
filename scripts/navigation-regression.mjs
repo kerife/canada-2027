@@ -113,7 +113,7 @@ for(const [engine,type] of engines){
    await page.goBack();
    await page.waitForFunction(()=>document.activeElement.id==='consulta-hotel-13');
 
-   const economy=page.getByRole('button',{name:'Calcular con ByWard y Le Roberval',exact:true});
+   const economy=page.getByRole('button',{name:'Calcular con Le Roberval',exact:true});
    await economy.click();
    assert.equal(new URL(page.url()).hash,'#budget-summary');
    await page.goBack();

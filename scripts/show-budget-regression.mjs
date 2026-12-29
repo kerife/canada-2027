@@ -86,7 +86,7 @@ for (const width of [320, 375, 1440]) {
       if (action === 'recargar') await page.reload();
       await page.waitForFunction(() =>
         document.querySelector('#people-nikamu')?.value === '1' &&
-        document.querySelector('#selected-lodging')?.textContent.includes('2,702.18')
+        document.querySelector('#selected-lodging')?.textContent.includes('2,665.37')
       );
       assert.equal(await page.locator('#option-symbio').isChecked(), true);
       assert.equal(await page.locator('#amount-symbio').inputValue(), '');
@@ -115,7 +115,7 @@ for (const width of [320, 375, 1440]) {
         sessionStorage.setItem('presupuesto:' + location.pathname + ':2026-12-15-reserva-bellevue', JSON.stringify(saved));
       });
       await page.reload();
-      await page.waitForFunction(() => document.querySelector('#amount-ottawa-hotel').value === '210');
+      await page.waitForFunction(() => document.querySelector('#amount-ottawa-hotel').value === '167.095');
       assert.equal(await page.locator('#amount-quebec-hotel').inputValue(), '747.315');
       assert.equal(await page.locator('#train-13-total').inputValue(), '212.52');
       assert.equal(await page.locator('#amount-quebec-ottawa').inputValue(), '112');

@@ -151,6 +151,7 @@
     const quebecHotelAmount=items.find(item=>item.id==='quebec-hotel').amount;
     const base=[
       ['Quebec · 4 noches',quebecHotelAmount===''||quebecHotelAmount===null?null:Number(quebecHotelAmount)],
+      ['Ottawa · 2 noches',Number($('amount-ottawa-hotel').defaultValue)],
       ['Montreal · 6 noches',montrealHotelTotal===null?null:montrealHotelTotal/2],
       ['Comidas · 13 días',650],
       ['Transporte Montreal–Quebec · 13 feb',train13Total===null?null:train13Total/2,train13Total===null?null:cad(train13Total)+' CAD / pareja'],
@@ -168,7 +169,7 @@
     warning.textContent=partial?'Total parcial: faltan '+result.pending.length+' importes.':'Todos los conceptos seleccionados tienen importe de planificación.';
     $('pending-costs').append(warning);
     if(result.pending.length){const list=document.createElement('ul');result.pending.forEach(name=>{const li=document.createElement('li');li.textContent=name;list.append(li);});$('pending-costs').append(list);}
-    const caption=document.createElement('p');caption.textContent='Este cálculo usa importes de planificación. El VIA #24 está incluido al precio de compra para dos. Los trayectos del 17 y del 19 se ingresan por persona. Quebec y Ottawa se ingresan por persona y por estancia, Montreal por habitación y el esquí por persona. El traslado del 23 ya tiene 8 CAD por persona en movilidad. La opción de Tremblant en transporte público descuenta esos 8 del importe que carga.';$('pending-costs').append(caption);
+    const caption=document.createElement('p');caption.textContent='Este cálculo usa importes de planificación. El VIA #24 está incluido al precio de compra para dos. Los trayectos del 17 y del 19 se ingresan por persona. Quebec y Ottawa ya están incluidos por persona y por estancia, Montreal por habitación y el esquí por persona. El traslado del 23 ya tiene 8 CAD por persona en movilidad. La opción de Tremblant en transporte público descuenta esos 8 del importe que carga.';$('pending-costs').append(caption);
     $('exact-total').innerHTML=`<p class="fine">${partial?'Importe conocido, no total final: ':''}subtotal ${cad(result.subtotal)} CAD/persona + reserva ${cad(result.reserve)} CAD = ${cad(result.totalCAD)} CAD/persona. Cambio base ${baseFx} + ${fxBuffer*100}% de holgura = ${fx} MXN/CAD: ${mx(result.perPerson,2)}/persona y ${mx(result.couple,2)}/pareja.</p>`;
     $('fx-breakdown').textContent='Cambio base '+baseFx+' MXN/CAD; protegido '+fx+' MXN/CAD. Incremento cambiario sobre importe conocido: '+mx(result.fxIncrement,2)+'/persona. Reserva operativa del 10% aplicada una sola vez en CAD.';
     rows.filter(row=>!row.hidden).forEach(row=>{
@@ -333,12 +334,15 @@
     if (!navigation || !['reload','back_forward'].includes(navigation.type)) return;
     let saved;
     try {
-      const stored = sessionStorage.getItem(budgetKey) ?? sessionStorage.getItem(budgetPrefix + '2026-12-15-reserva-bellevue');
+      const stored = sessionStorage.getItem(budgetKey)
+        ?? sessionStorage.getItem(budgetPrefix + '2026-12-15-bellevue-via24')
+        ?? sessionStorage.getItem(budgetPrefix + '2026-12-15-reserva-bellevue');
       saved = JSON.parse(stored);
     } catch { /* Usar lo que restauró el navegador. */ }
     restoringBudget = true;
     requestAnimationFrame(() => {
       train13Input.value = train13Input.defaultValue;
+      $('amount-ottawa-hotel').value = $('amount-ottawa-hotel').defaultValue;
       if (saved?.values) {
         for (const field of budgetControls) {
           if (field.readOnly || !Object.hasOwn(saved.values, field.id)) continue;
